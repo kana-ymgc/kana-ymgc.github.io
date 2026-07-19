@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>kana yamaguchi — 星と水のページ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* 夜のパレット */
+    --star: #f5f1e6;
+    --accent: #8fc1e3;
+    --text: #dce6f0;
+    --text-dim: #8fa3bb;
+    --card-line: rgba(143, 193, 227, 0.18);
+    --card-bg: rgba(16, 32, 74, 0.25);
+    --sky-grad: linear-gradient(180deg,
+      #070d20 0%, #0a1128 30%, #10204a 55%, #0d2137 62%, #081726 100%);
+    --sea-1: rgba(143, 193, 227, 0.09);
+    --sea-2: rgba(143, 193, 227, 0.15);
+    --sea-3: rgba(160, 205, 235, 0.24);
+  }
+
+  body.day {
+    /* 昼のパレット */
+    --star: #23405a;
+    --accent: #3a7ca5;
+    --text: #2b4256;
+    --text-dim: #6e8ba1;
+    --card-line: rgba(58, 124, 165, 0.25);
+    --card-bg: rgba(255, 255, 255, 0.35);
+    --sky-grad: linear-gradient(180deg,
+      #d8edf8 0%, #bfe0f2 35%, #a5d2ea 55%, #8fc4de 62%, #7ab4d2 100%);
+    --sea-1: rgba(45, 115, 165, 0.16);
+    --sea-2: rgba(40, 105, 155, 0.28);
+    --sea-3: rgba(32, 92, 140, 0.42);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Klee One', cursive;
+    color: var(--text);
+    overflow-x: hidden;
+    line-height: 1.9;
+    font-weight: 300;
+    transition: color 1s;
+  }
+
+  /* ---------- 背景:空と水面 ---------- */
+  .sky {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: var(--sky-grad);
+    transition: background 1.5s;
+  }
+
+  canvas#scene {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* ---------- 昼夜切り替えボタン ---------- */
+  #modeToggle {
+    position: fixed;
+    top: 1.2rem;
+    right: 1.4rem;
+    z-index: 20;
+    background: none;
+    border: 1px solid var(--card-line);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+    color: var(--text);
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: border-color 0.4s, transform 0.4s;
+  }
+  #modeToggle:hover { transform: rotate(20deg); border-color: var(--accent); }
+
+  /* ---------- ヒーロー(結露した窓) ---------- */
+  header {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    /* 窓の上では全方向なぞって描ける(下のscrollゾーンだけスクロール) */
+    touch-action: none;
+  }
+
+  /* scroll↓の文字のあたりから下:指を置いたらスクロール */
+  .scroll-zone {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 22%;
+    touch-action: pan-y;
+    z-index: 7;
+  }
+
+  canvas#fog {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .hero-name {
+    font-family: 'Zen Old Mincho', serif;
+    font-size: clamp(1.9rem, 5.5vw, 3.4rem);
+    font-weight: 400;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+    color: var(--star);
+    text-shadow: 0 0 24px rgba(143, 193, 227, 0.35);
+    animation: rise 2.2s ease-out both;
+    text-align: center;
+    padding: 0 1rem;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    animation: bob 2.6s ease-in-out infinite;
+    z-index: 6;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translate(-50%, 0); opacity: 0.55; }
+    50%      { transform: translate(-50%, 8px); opacity: 1; }
+  }
+
+  /* ---------- セクション共通 ---------- */
+  section {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 6.5rem 1.6rem;
+  }
+
+  .sec-title {
+    font-family: 'Zen Old Mincho', serif;
+    font-size: 1.35rem;
+    font-weight: 500;
+    letter-spacing: 0.4em;
+    color: var(--accent);
+    margin-bottom: 2.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  /* さりげない星のアクセント */
+  .sec-title::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    background: var(--star);
+    clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+    opacity: 0.85;
+    filter: drop-shadow(0 0 6px rgba(245,241,230,0.6));
+    flex-shrink: 0;
+  }
+
+  .sec-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--card-line), transparent);
+  }
+
+  section p { color: var(--text); font-size: 0.95rem; }
+  section p + p { margin-top: 1.2rem; }
+  .placeholder { color: var(--text-dim); font-size: 0.85rem; }
+
+  /* ---------- Works ---------- */
+  .works { margin-top: 0.5rem; }
+
+  .work { padding: 1.7rem 0; }
+
+  .work:not(:last-child) {
+    border-bottom: 1px solid transparent;
+    border-image: linear-gradient(90deg, var(--card-line), transparent 70%) 1;
+  }
+
+  .work-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .work h3 {
+    font-family: 'Zen Old Mincho', serif;
+    font-weight: 500;
+    font-size: 1.15rem;
+    letter-spacing: 0.14em;
+    color: var(--star);
+    transition: color 0.4s;
+  }
+  .work:hover h3 { color: var(--accent); }
+
+  .work-year {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    flex-shrink: 0;
+  }
+
+  .work p {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    margin-top: 0.45rem;
+  }
+
+  .work-en {
+    font-family: 'Klee One', cursive;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--text-dim);
+    margin-left: 0.8em;
+  }
+
+  .work-award {
+    color: var(--accent) !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* ---------- Research ---------- */
+  .pubs {
+    list-style: none;
+    display: grid;
+    gap: 1.4rem;
+  }
+  .pubs li { border-left: 2px solid var(--card-line); padding-left: 1.1rem; }
+  .pub-title {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .pub-meta {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.03em;
+  }
+
+  /* ---------- Contact ---------- */
+  .contact-line {
+    display: inline-block;
+    margin-top: 0.6rem;
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid var(--card-line);
+    padding-bottom: 2px;
+    letter-spacing: 0.08em;
+    transition: opacity 0.3s;
+  }
+  .contact-line:hover { opacity: 0.7; }
+
+  .contact-links { display: flex; gap: 2.2rem; }
+
+  /* ---------- 水面フッター ---------- */
+  footer {
+    position: relative;
+    padding: 17rem 1.6rem 3rem;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  /* 3層の波がゆっくり流れる海:輪郭はぼかし、形は呼吸するように変化 */
+  .sea { position: absolute; left: 0; right: 0; bottom: 0; height: 240px; z-index: -1; overflow: hidden; }
+
+  .sea-layer { position: absolute; left: 0; right: 0; bottom: -6px; }
+
+  .sea-layer svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    display: block;
+    transition: fill 1.5s;
+  }
+
+  .sea-back  { height: 200px; filter: blur(9px); animation: seaBob 15s ease-in-out infinite; }
+  .sea-mid   { height: 145px; filter: blur(5px); animation: seaBob 11s 2s ease-in-out infinite; }
+  .sea-front { height: 95px;  filter: blur(2.5px); animation: seaBob 8s 1s ease-in-out infinite; }
+
+  .sea-back svg  { height: 200px; fill: var(--sea-1); animation: seaDrift 38s linear infinite; }
+  .sea-mid svg   { height: 145px; fill: var(--sea-2); animation: seaDrift 23s linear infinite reverse; }
+  .sea-front svg { height: 95px;  fill: var(--sea-3); animation: seaDrift 14s linear infinite; }
+
+  @keyframes seaDrift {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  @keyframes seaBob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(6px); }
+  }
+
+  footer small { color: var(--text-dim); font-size: 0.72rem; letter-spacing: 0.2em; }
+
+  /* ふわっと表示 */
+  .fade {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 1.1s ease, transform 1.1s ease;
+  }
+  .fade.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="sky"></div>
+<canvas id="scene"></canvas>
+
+<button id="modeToggle" title="昼と夜を切り替え">☾</button>
+
+<header id="hero">
+  <h1 class="hero-name">kana yamaguchi</h1>
+  <canvas id="fog"></canvas>
+  <div class="scroll-zone" aria-hidden="true"></div>
+  <div class="scroll-hint">scroll ↓</div>
+</header>
+
+<main>
+  <section class="fade">
+    <h2 class="sec-title">About</h2>
+    <p>山口 果那 / Kana Yamaguchi</p>
+    <p>筑波大学 人間総合科学学術院 情報学学位プログラム 博士後期課程。<br>
+    Doctoral Program in Informatics, Graduate School of Comprehensive Human Sciences, University of Tsukuba.</p>
+    <p>雨が傘を叩く音、水のふるまい、空間と音の関係に耳をすませながら、研究と作品制作をしています。キーワードは「空間」「音」「傘」。</p>
+    <p><a class="contact-line" href="https://researchmap.jp/kana.yamaguchi" target="_blank" rel="noopener">researchmap</a></p>
+  </section>
+
+  <section class="fade">
+    <h2 class="sec-title">Works</h2>
+    <div class="works">
+      <article class="work">
+        <div class="work-head">
+          <h3>空とのあいだ<span class="work-en">Between Sky</span></h3>
+          <span class="work-year">2025</span>
+        </div>
+        <p>佃優河・落合陽一との共作</p>
+        <p class="work-award">Asia Digital Art Award 2025 入賞</p>
+      </article>
+      <article class="work">
+        <div class="work-head">
+          <h3>オノマトペの庭<span class="work-en">Onomatopoeia Garden</span></h3>
+          <span class="work-year">2025</span>
+        </div>
+        <p>岡村美紀との共作</p>
+        <p class="work-award">愛知県児童総合センター 汗かくメディア賞</p>
+      </article>
+      <article class="work">
+        <div class="work-head">
+          <h3>溢れる-めぐる-満ちる<span class="work-en">Spill — Cycle — Fill</span></h3>
+          <span class="work-year">2024</span>
+        </div>
+        <p>水の流れのサウンドインスタレーション</p>
+      </article>
+      <article class="work">
+        <div class="work-head">
+          <h3>水書道<span class="work-en">Calligraphy on Water</span></h3>
+          <span class="work-year">2024</span>
+        </div>
+        <p>水面に書く書道</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="fade">
+    <h2 class="sec-title">Research</h2>
+    <ul class="pubs">
+      <li>
+        <span class="pub-title">Drawing Space with Rain: The Umbrella as a Flow Interface</span>
+        <span class="pub-meta">Kana Yamaguchi, Yuga Tsukuda, Yoichi Ochiai — Proc. of NIME (New Interfaces for Musical Expression), 2025</span>
+      </li>
+      <li>
+        <span class="pub-title">The Rain Plays the Umbrella: An Acoustic Analysis of Rain Sounds on Different Umbrella Materials</span>
+        <span class="pub-meta">Kana Yamaguchi, 2025</span>
+      </li>
+      <li>
+        <span class="pub-title">Impression of the sound of rain hitting umbrellas</span>
+        <span class="pub-meta">Kana Yamaguchi, Kosaku Namikawa, Yoshiki Nagatani, Yoichi Ochiai — Proc. of the 24th International Congress on Acoustics, 2022</span>
+      </li>
+    </ul>
+    <p class="placeholder" style="margin-top:1.6rem">受賞:Asia Digital Art Award 入賞(2025)/ 汗かくメディア賞(2025)/ 筑波大学 茗渓会賞(2025)</p>
+  </section>
+
+  <section class="fade">
+    <h2 class="sec-title">Contact</h2>
+    <div class="contact-links">
+      <a class="contact-line" href="mailto:kana.yamaguchi@digitalnature.slis.tsukuba.ac.jp">Email</a>
+      <!-- TODO: Instagramのアカウント名に差し替え -->
+      <a class="contact-line" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="sea" aria-hidden="true">
+    <div class="sea-layer sea-back">
+      <svg viewBox="0 0 2400 60" preserveAspectRatio="none">
+        <path d="M0,16 q75,-8 150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 V60 H0 Z"/>
+      </svg>
+    </div>
+    <div class="sea-layer sea-mid">
+      <svg viewBox="0 0 2400 60" preserveAspectRatio="none">
+        <path d="M0,17 q100,-9 200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 V60 H0 Z"/>
+      </svg>
+    </div>
+    <div class="sea-layer sea-front">
+      <svg viewBox="0 0 2400 60" preserveAspectRatio="none">
+        <path d="M0,18 q60,-6 120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 V60 H0 Z"/>
+      </svg>
+    </div>
+  </div>
+  <small>© 2026 kana — stars &amp; water</small>
+</footer>
+
+<script>
+  // ================= 昼 / 夜モード =================
+  const body = document.body;
+  const toggleBtn = document.getElementById('modeToggle');
+  const hour = new Date().getHours();
+  let isDay = hour >= 6 && hour < 18;
+
+  function applyMode() {
+    body.classList.toggle('day', isDay);
+    toggleBtn.textContent = isDay ? '☀' : '☾';
+    buildScene();
+    paintFog();
+  }
+
+  // 切り替えは急がず、星や雲もふわっとクロスフェード
+  let switching = false;
+  function switchMode() {
+    if (switching) return;
+    switching = true;
+    scene.style.transition = 'opacity 0.8s ease';
+    fog.style.transition = 'opacity 0.8s ease';
+    scene.style.opacity = '0';
+    fog.style.opacity = '0';
+    setTimeout(() => {
+      isDay = !isDay;
+      applyMode();
+      scene.style.opacity = '1';
+      fog.style.opacity = '1';
+      setTimeout(() => { switching = false; }, 900);
+    }, 850);
+  }
+
+  toggleBtn.addEventListener('click', switchMode);
+
+  // ================= 背景シーン(星 / 昼の空) =================
+  const scene = document.getElementById('scene');
+  const sctx = scene.getContext('2d');
+  let W, H, stars = [], reflections = [], clouds = [], sparkles = [];
+  let flyers = [], flyTimer = 0;
+
+  function buildScene() {
+    stars = []; reflections = []; clouds = []; sparkles = [];
+    flyers = [];
+    flyTimer = 300 + Math.random() * 500; // 最初のお客さんは5〜13秒後
+    const n = Math.min(160, Math.floor(W * H / 9000));
+
+    if (!isDay) {
+      for (let i = 0; i < n; i++) {
+        stars.push({
+          x: Math.random() * W, y: Math.random() * H * 0.72,
+          r: Math.random() * 1.5 + 0.4,
+          tw: Math.random() * Math.PI * 2,
+          sp: 0.004 + Math.random() * 0.012,
+          drift: (Math.random() - 0.5) * 0.05
+        });
+      }
+      for (let i = 0; i < n / 5; i++) {
+        reflections.push({
+          x: Math.random() * W, y: H * (0.78 + Math.random() * 0.2),
+          len: 6 + Math.random() * 18,
+          tw: Math.random() * Math.PI * 2,
+          sp: 0.008 + Math.random() * 0.015,
+          sway: Math.random() * Math.PI * 2
+        });
+      }
+    } else {
+      for (let i = 0; i < 6; i++) {
+        clouds.push({
+          x: Math.random() * W, y: H * (0.08 + Math.random() * 0.35),
+          w: 120 + Math.random() * 220, h: 24 + Math.random() * 30,
+          sp: 0.08 + Math.random() * 0.15, a: 0.25 + Math.random() * 0.3
+        });
+      }
+      for (let i = 0; i < n / 4; i++) {
+        sparkles.push({
+          x: Math.random() * W, y: H * (0.72 + Math.random() * 0.26),
+          tw: Math.random() * Math.PI * 2,
+          sp: 0.02 + Math.random() * 0.04, r: 0.6 + Math.random() * 1.2
+        });
+      }
+    }
+  }
+
+  function drawScene() {
+    sctx.clearRect(0, 0, W, H);
+
+    if (!isDay) {
+      for (const s of stars) {
+        s.tw += s.sp; s.x += s.drift;
+        if (s.x < -2) s.x = W + 2;
+        if (s.x > W + 2) s.x = -2;
+        const a = 0.35 + 0.6 * (0.5 + 0.5 * Math.sin(s.tw));
+        sctx.beginPath();
+        sctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        sctx.fillStyle = `rgba(245, 241, 230, ${a})`;
+        sctx.fill();
+      }
+      for (const r of reflections) {
+        r.tw += r.sp; r.sway += 0.01;
+        const a = 0.05 + 0.14 * (0.5 + 0.5 * Math.sin(r.tw));
+        const x = r.x + Math.sin(r.sway) * 3;
+        const g = sctx.createLinearGradient(x, r.y, x, r.y + r.len);
+        g.addColorStop(0, `rgba(200, 225, 245, ${a})`);
+        g.addColorStop(1, 'rgba(200, 225, 245, 0)');
+        sctx.fillStyle = g;
+        sctx.fillRect(x - 0.7, r.y, 1.4, r.len);
+      }
+    } else {
+      for (const c of clouds) {
+        c.x += c.sp;
+        if (c.x - c.w > W) c.x = -c.w;
+        const g = sctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.w / 2);
+        g.addColorStop(0, `rgba(255, 255, 255, ${c.a})`);
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        sctx.fillStyle = g;
+        sctx.save();
+        sctx.translate(c.x, c.y);
+        sctx.scale(1, c.h / (c.w / 2));
+        sctx.beginPath();
+        sctx.arc(0, 0, c.w / 2, 0, Math.PI * 2);
+        sctx.fill();
+        sctx.restore();
+      }
+      for (const s of sparkles) {
+        s.tw += s.sp;
+        const a = 0.15 + 0.45 * (0.5 + 0.5 * Math.sin(s.tw));
+        sctx.beginPath();
+        sctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        sctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+        sctx.fill();
+      }
+    }
+
+    // ごくたまに空を通り過ぎるもの(夜:流れ星 / 昼:風船・複葉機)
+    flyTimer--;
+    if (flyTimer <= 0 && flyers.length < 2) {
+      spawnFlyer();
+      flyTimer = isDay
+        ? 1200 + Math.random() * 1800   // 昼:20〜50秒に一度
+        : 500 + Math.random() * 900;    // 夜:8〜23秒に一度
+    }
+    for (let i = flyers.length - 1; i >= 0; i--) {
+      if (!updateFlyer(flyers[i])) flyers.splice(i, 1);
+    }
+  }
+
+  const BALLOON_COLORS = [
+    'rgba(214, 138, 138, 0.85)',
+    'rgba(224, 188, 130, 0.85)',
+    'rgba(146, 178, 214, 0.85)',
+    'rgba(170, 200, 160, 0.85)'
+  ];
+
+  function spawnFlyer() {
+    if (!isDay) {
+      // 流れ星
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      flyers.push({
+        kind: 'meteor',
+        x: W * (0.15 + Math.random() * 0.7),
+        y: H * (0.04 + Math.random() * 0.22),
+        vx: dir * (5 + Math.random() * 3),
+        vy: 1.2 + Math.random() * 1.3,
+        life: 45
+      });
+    } else if (Math.random() < 0.55) {
+      // 風船:下からふわふわ上がっていく
+      flyers.push({
+        kind: 'balloon',
+        x: W * (0.1 + Math.random() * 0.8),
+        y: H + 30,
+        vy: -(0.3 + Math.random() * 0.2),
+        sway: Math.random() * Math.PI * 2,
+        color: BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)]
+      });
+    } else {
+      // ライト兄弟くらいの複葉機:のんびり横切る
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      flyers.push({
+        kind: 'plane',
+        x: dir > 0 ? -50 : W + 50,
+        y: H * (0.1 + Math.random() * 0.25),
+        vx: dir * (0.55 + Math.random() * 0.3),
+        bob: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function updateFlyer(f) {
+    if (f.kind === 'meteor') {
+      f.x += f.vx; f.y += f.vy; f.life--;
+      const a = Math.min(1, f.life / 30) * 0.9;
+      const tx = f.x - f.vx * 8, ty = f.y - f.vy * 8;
+      const g = sctx.createLinearGradient(f.x, f.y, tx, ty);
+      g.addColorStop(0, `rgba(255, 253, 240, ${a})`);
+      g.addColorStop(1, 'rgba(255, 253, 240, 0)');
+      sctx.strokeStyle = g;
+      sctx.lineWidth = 1.6;
+      sctx.lineCap = 'round';
+      sctx.beginPath(); sctx.moveTo(f.x, f.y); sctx.lineTo(tx, ty); sctx.stroke();
+      return f.life > 0 && f.x > -80 && f.x < W + 80;
+    }
+
+    if (f.kind === 'balloon') {
+      f.sway += 0.018;
+      f.y += f.vy;
+      const x = f.x + Math.sin(f.sway) * 10;
+      sctx.fillStyle = f.color;
+      sctx.beginPath(); sctx.ellipse(x, f.y, 8, 10, 0, 0, Math.PI * 2); sctx.fill();
+      sctx.strokeStyle = 'rgba(120, 140, 160, 0.5)';
+      sctx.lineWidth = 1;
+      sctx.beginPath();
+      sctx.moveTo(x, f.y + 10);
+      sctx.quadraticCurveTo(x + 3, f.y + 19, x - 1, f.y + 27);
+      sctx.stroke();
+      return f.y > -50;
+    }
+
+    if (f.kind === 'plane') {
+      f.x += f.vx; f.bob += 0.02;
+      const y = f.y + Math.sin(f.bob) * 3;
+      sctx.save();
+      sctx.translate(f.x, y);
+      if (f.vx < 0) sctx.scale(-1, 1);
+      sctx.strokeStyle = 'rgba(70, 100, 130, 0.6)';
+      sctx.lineWidth = 1.5;
+      sctx.lineCap = 'round';
+      sctx.beginPath(); sctx.moveTo(-14, 1); sctx.lineTo(12, 0); sctx.stroke();   // 胴体
+      sctx.beginPath(); sctx.moveTo(-2, -7); sctx.lineTo(10, -7); sctx.stroke();  // 上翼
+      sctx.beginPath(); sctx.moveTo(-3, 4); sctx.lineTo(11, 4); sctx.stroke();    // 下翼
+      sctx.lineWidth = 1;
+      sctx.beginPath(); sctx.moveTo(0, -7); sctx.lineTo(0, 4); sctx.stroke();     // 支柱
+      sctx.beginPath(); sctx.moveTo(8, -7); sctx.lineTo(9, 4); sctx.stroke();
+      sctx.beginPath(); sctx.moveTo(-14, 1); sctx.lineTo(-17, -4); sctx.stroke(); // 尾翼
+      sctx.beginPath(); sctx.moveTo(13, -3); sctx.lineTo(13, 3); sctx.stroke();   // プロペラ
+      sctx.restore();
+      return f.x > -90 && f.x < W + 90;
+    }
+    return false;
+  }
+
+  // ================= 結露した窓ガラス =================
+  const fog = document.getElementById('fog');
+  const fctx = fog.getContext('2d');
+  const hero = document.getElementById('hero');
+  let fw, fh;
+
+  function fogColor(alpha) {
+    return isDay
+      ? `rgba(235, 244, 250, ${alpha})`
+      : `rgba(150, 170, 195, ${alpha})`;
+  }
+
+  function paintFog() {
+    // 塗り直すときは水分と流れをリセット
+    if (typeof spots !== 'undefined') {
+      spots.length = 0;
+      falling.length = 0;
+    }
+    fctx.globalCompositeOperation = 'source-over';
+    fctx.clearRect(0, 0, fw, fh);
+    // 上は薄く、下にいくほど濃く結露するグラデーション
+    const vg = fctx.createLinearGradient(0, 0, 0, fh);
+    vg.addColorStop(0, fogColor(0.40));
+    vg.addColorStop(0.5, fogColor(0.58));
+    vg.addColorStop(1, fogColor(0.78));
+    fctx.fillStyle = vg;
+    fctx.fillRect(0, 0, fw, fh);
+
+    // 曇りのムラ
+    for (let i = 0; i < 60; i++) {
+      const x = Math.random() * fw, y = Math.random() * fh, r = 30 + Math.random() * 90;
+      const g = fctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, fogColor(0.10));
+      g.addColorStop(1, fogColor(0));
+      fctx.fillStyle = g;
+      fctx.beginPath(); fctx.arc(x, y, r, 0, Math.PI * 2); fctx.fill();
+    }
+
+    // 最初からついている小さな水滴
+    fctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 90; i++) {
+      const x = Math.random() * fw, y = Math.random() * fh, r = 0.8 + Math.random() * 2.6;
+      fctx.beginPath(); fctx.arc(x, y, r, 0, Math.PI * 2);
+      fctx.fillStyle = 'rgba(0,0,0,0.55)';
+      fctx.fill();
+    }
+    // 数本の垂れた雫の筋
+    for (let i = 0; i < 5; i++) {
+      let x = Math.random() * fw, y = Math.random() * fh * 0.4;
+      const len = 60 + Math.random() * 140;
+      for (let d = 0; d < len; d += 3) {
+        x += (Math.random() - 0.5) * 1.6;
+        fctx.beginPath();
+        fctx.arc(x, y + d, 1.6 + Math.random(), 0, Math.PI * 2);
+        fctx.fillStyle = 'rgba(0,0,0,0.5)';
+        fctx.fill();
+      }
+    }
+    fctx.globalCompositeOperation = 'source-over';
+  }
+
+  // なぞって拭き取る
+  function wipe(x, y) {
+    fctx.globalCompositeOperation = 'destination-out';
+    const g = fctx.createRadialGradient(x, y, 0, x, y, 42);
+    g.addColorStop(0, 'rgba(0,0,0,0.5)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    fctx.fillStyle = g;
+    fctx.beginPath(); fctx.arc(x, y, 42, 0, Math.PI * 2); fctx.fill();
+    fctx.globalCompositeOperation = 'source-over';
+    addWetness(x, y);
+  }
+
+  // ===== 見えないゲージ:なぞった水分が溜まると、流れがすーっと落ちる =====
+  const WET_RADIUS = 50;  // この範囲内のなぞりは同じ水たまりに溜まる
+  const WET_LIMIT = 78;   // このくらいなぞると流れが生まれる(控えめだけど確実に)
+  const MAX_STREAMS = 7;
+  const spots = [];       // 見えない水たまり
+  const falling = [];     // 流れ落ちる水
+
+  function addWetness(x, y) {
+    let s = null;
+    for (const q of spots) {
+      if (Math.hypot(q.x - x, q.y - y) < WET_RADIUS) { s = q; break; }
+    }
+    if (!s) {
+      s = { x, y, n: 0 };
+      spots.push(s);
+      if (spots.length > 40) spots.shift();
+    }
+    s.n++;
+    // 水たまりはなぞっている場所についてくる
+    s.x += (x - s.x) * 0.2;
+    s.y += (y - s.y) * 0.2;
+
+    if (s.n >= WET_LIMIT && falling.length < MAX_STREAMS) {
+      s.n = 24; // 少し残してリセット
+      falling.push({
+        x: s.x + (Math.random() - 0.5) * 10,
+        y: s.y + 20,
+        r: 6.5 + Math.random() * 3.5,
+        vy: 0.3,
+        wob: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function clearFogCircle(x, y, r, strength) {
+    fctx.globalCompositeOperation = 'destination-out';
+    const g = fctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(0,0,0,${strength})`);
+    g.addColorStop(0.75, `rgba(0,0,0,${strength * 0.7})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    fctx.fillStyle = g;
+    fctx.beginPath(); fctx.arc(x, y, r, 0, Math.PI * 2); fctx.fill();
+    fctx.globalCompositeOperation = 'source-over';
+  }
+
+  function updateDrops() {
+    // 揺れながら加速して、曇りを拭き取った筋だけを残していく
+    for (let i = falling.length - 1; i >= 0; i--) {
+      const d = falling[i];
+      d.vy = Math.min(d.vy + 0.05 + Math.random() * 0.03, 2.4 + d.r * 0.12);
+      d.wob += 0.15;
+      d.x += Math.sin(d.wob) * 0.5 + (Math.random() - 0.5) * 0.8;
+      d.y += d.vy;
+      // 水を置いていくので少しずつ細くなる
+      d.r -= 0.010 + d.vy * 0.003;
+
+      clearFogCircle(d.x, d.y, d.r + 2, 0.75);
+
+      if (d.y > fh + 16 || d.r <= 2.5) falling.splice(i, 1);
+    }
+  }
+
+  window.addEventListener('mousemove', e => {
+    const r = hero.getBoundingClientRect();
+    if (e.clientY >= r.top && e.clientY <= r.bottom) wipe(e.clientX, e.clientY - r.top);
+  });
+  window.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    const r = hero.getBoundingClientRect();
+    if (t.clientY >= r.top && t.clientY <= r.bottom) wipe(t.clientX, t.clientY - r.top);
+  }, { passive: true });
+
+  // ゆっくり再結露
+  setInterval(() => {
+    fctx.globalCompositeOperation = 'source-over';
+    fctx.fillStyle = fogColor(0.012);
+    fctx.fillRect(0, 0, fw, fh);
+  }, 120);
+
+  // ================= リサイズ & ループ =================
+  function resize() {
+    W = scene.width = window.innerWidth;
+    H = scene.height = window.innerHeight;
+    fw = fog.width = hero.clientWidth;
+    fh = fog.height = hero.clientHeight;
+    buildScene();
+    paintFog();
+  }
+
+  function loop() { drawScene(); updateDrops(); requestAnimationFrame(loop); }
+
+  window.addEventListener('resize', resize);
+  W = scene.width = window.innerWidth;
+  H = scene.height = window.innerHeight;
+  fw = fog.width = hero.clientWidth;
+  fh = fog.height = hero.clientHeight;
+  applyMode();
+  loop();
+
+  // 窓から離れたら、ヒーロー全体を普通にスクロールできるように戻す
+  window.addEventListener('scroll', () => {
+    hero.style.touchAction = window.scrollY < window.innerHeight * 0.3 ? 'none' : 'auto';
+  });
+
+  // ================= スクロールでふわっと =================
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.fade').forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>

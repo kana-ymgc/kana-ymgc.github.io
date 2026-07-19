@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>kana yamaguchi — stars &amp; water</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* 夜のパレット */
+    --star: #f5f1e6;
+    --accent: #8fc1e3;
+    --text: #dce6f0;
+    --text-dim: #8fa3bb;
+    --card-line: rgba(143, 193, 227, 0.18);
+    --sea-1: rgba(143, 193, 227, 0.09);
+    --sea-2: rgba(143, 193, 227, 0.15);
+    --sea-3: rgba(160, 205, 235, 0.24);
+  }
+
+  body.day {
+    /* 昼のパレット */
+    --star: #23405a;
+    --accent: #3a7ca5;
+    --text: #2b4256;
+    --text-dim: #6e8ba1;
+    --card-line: rgba(58, 124, 165, 0.25);
+    --sea-1: rgba(45, 115, 165, 0.16);
+    --sea-2: rgba(40, 105, 155, 0.28);
+    --sea-3: rgba(32, 92, 140, 0.42);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Klee One', cursive;
+    color: var(--text);
+    overflow-x: hidden;
+    line-height: 1.9;
+    font-weight: 300;
+    transition: color 1s;
+    background: #081726;
+  }
+  body.day { background: #7ab4d2; }
+
+  /* WebGLが全ページの背景(空・星・窓)を描く */
+  canvas#gl {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    display: block;
+  }
+
+  /* ---------- 昼夜切り替えボタン ---------- */
+  #modeToggle {
+    position: fixed;
+    top: 1.2rem;
+    right: 1.4rem;
+    z-index: 20;
+    background: none;
+    border: 1px solid var(--card-line);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+    color: var(--text);
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: border-color 0.4s, transform 0.4s, color 1s;
+  }
+  #modeToggle:hover { transform: rotate(20deg); border-color: var(--accent); }
+
+  /* ---------- ヒーロー(結露した窓・名前は窓の向こう側でGLが描く) ---------- */
+  header {
+    height: 100vh;
+    position: relative;
+    /* 窓の上では全方向なぞって描ける(下のscrollゾーンだけスクロール) */
+    touch-action: none;
+  }
+
+  /* scroll↓の文字のあたりから下:指を置いたらスクロール */
+  .scroll-zone {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 22%;
+    touch-action: pan-y;
+    z-index: 7;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translate(-50%, 0); opacity: 0.55; }
+    50%      { transform: translate(-50%, 8px); opacity: 1; }
+  }
+
+  /* ---------- セクション共通 ---------- */
+  section {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 6.5rem 1.6rem;
+  }
+
+  .sec-title {
+    font-family: 'Zen Old Mincho', serif;
+    font-size: 1.35rem;
+    font-weight: 500;
+    letter-spacing: 0.4em;
+    color: var(--accent);
+    margin-bottom: 2.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .sec-title::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    background: var(--star);
+    clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+    opacity: 0.85;
+    filter: drop-shadow(0 0 6px rgba(245,241,230,0.6));
+    flex-shrink: 0;
+  }
+  .sec-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--card-line), transparent);
+  }
+
+  section p { color: var(--text); font-size: 0.95rem; }
+  section p + p { margin-top: 1.2rem; }
+  .placeholder { color: var(--text-dim); font-size: 0.85rem; }
+
+  /* ---------- Works ---------- */
+  .works { margin-top: 0.5rem; }
+  .work { padding: 1.7rem 0; }
+  .work:not(:last-child) {
+    border-bottom: 1px solid transparent;
+    border-image: linear-gradient(90deg, var(--card-line), transparent 70%) 1;
+  }
+  .work-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .work h3 {
+    font-family: 'Zen Old Mincho', serif;
+    font-weight: 500;
+    font-size: 1.15rem;
+    letter-spacing: 0.14em;
+    color: var(--star);
+    transition: color 0.4s;
+  }
+  .work:hover h3 { color: var(--accent); }
+  .work-year {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    flex-shrink: 0;
+  }
+  .work p {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    margin-top: 0.45rem;
+  }
+  .work-en {
+    font-family: 'Klee One', cursive;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--text-dim);
+    margin-left: 0.8em;
+  }
+  .work-award {
+    color: var(--accent) !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* ---------- Research ---------- */
+  .pubs { list-style: none; display: grid; gap: 1.4rem; }
+  .pubs li { border-left: 2px solid var(--card-line); padding-left: 1.1rem; }
+  .pub-title { display: block; font-size: 0.92rem; color: var(--text); line-height: 1.7; }
+  .pub-meta {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.03em;
+  }
+
+  /* ---------- Contact ---------- */
+  .contact-line {
+    display: inline-block;
+    margin-top: 0.6rem;
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid var(--card-line);
+    padding-bottom: 2px;
+    letter-spacing: 0.08em;
+    transition: opacity 0.3s;
+  }
+  .contact-line:hover { opacity: 0.7; }
+  .contact-links { display: flex; gap: 2.2rem; }
+
+  /* ---------- 海のフッター ---------- */
+  footer {
+    position: relative;
+    padding: 17rem 1.6rem 3rem;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .sea { position: absolute; left: 0; right: 0; bottom: 0; height: 240px; z-index: -1; overflow: hidden; }
+  .sea-layer { position: absolute; left: 0; right: 0; bottom: -6px; }
+  .sea-layer svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    display: block;
+    transition: fill 1.5s;
+  }
+  .sea-back  { height: 200px; filter: blur(9px); animation: seaBob 15s ease-in-out infinite; }
+  .sea-mid   { height: 145px; filter: blur(5px); animation: seaBob 11s 2s ease-in-out infinite; }
+  .sea-front { height: 95px;  filter: blur(2.5px); animation: seaBob 8s 1s ease-in-out infinite; }
+  .sea-back svg  { height: 200px; fill: var(--sea-1); animation: seaDrift 38s linear infinite; }
+  .sea-mid svg   { height: 145px; fill: var(--sea-2); animation: seaDrift 23s linear infinite reverse; }
+  .sea-front svg { height: 95px;  fill: var(--sea-3); animation: seaDrift 14s linear infinite; }
+  @keyframes seaDrift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes seaBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+  footer small { color: var(--text-dim); font-size: 0.72rem; letter-spacing: 0.2em; }
+
+  /* ふわっと表示 */
+  .fade {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 1.1s ease, transform 1.1s ease;
+  }
+  .fade.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+
+<button id="modeToggle" title="Toggle day / night">☾</button>
+<a id="langSwitch" href="index.html" style="position:fixed;top:1.85rem;right:5.4rem;z-index:20;color:var(--text-dim);font-size:0.78rem;letter-spacing:0.15em;text-decoration:none;">日本語</a>
+
+<header id="hero">
+  <div class="scroll-zone" aria-hidden="true"></div>
+  <div class="scroll-hint">scroll ↓</div>
+</header>
+
+<main>
+  <section class="fade">
+    <h2 class="sec-title">About</h2>
+    <p>Kana Yamaguchi / 山口 果那</p>
+    <p>Doctoral Program in Informatics, Graduate School of Comprehensive Human Sciences, University of Tsukuba.</p>
+    <p>I make research and artworks while listening closely — to the sound of rain on an umbrella, to the ways water behaves, to the relationship between space and sound. My keywords are space, sound, and the umbrella.</p>
+    <p><a class="contact-line" href="https://researchmap.jp/kana.yamaguchi" target="_blank" rel="noopener">researchmap</a></p>
+  </section>
+
+  <section class="fade">
+    <h2 class="sec-title">Works</h2>
+    <div class="works">
+      <article class="work">
+        <div class="work-head">
+          <h3>Between Sky<span class="work-en">空とのあいだ</span></h3>
+          <span class="work-year">2025</span>
+        </div>
+        <p>with Yuga Tsukuda and Yoichi Ochiai</p>
+        <p class="work-award">Honorable Mention, Asia Digital Art Award 2025</p>
+      </article>
+      <article class="work">
+        <div class="work-head">
+          <h3>Onomatopoeia Garden<span class="work-en">オノマトペの庭</span></h3>
+          <span class="work-year">2025</span>
+        </div>
+        <p>with Miki Okamura</p>
+        <p class="work-award">Sweat Media Award, Aichi Prefectural Children's Center</p>
+      </article>
+      <article class="work">
+        <div class="work-head">
+          <h3>Spill — Cycle — Fill<span class="work-en">溢れる-めぐる-満ちる</span></h3>
+          <span class="work-year">2024</span>
+        </div>
+        <p>A sound installation of flowing water</p>
+      </article>
+      <article class="work">
+        <div class="work-head">
+          <h3>Calligraphy on Water<span class="work-en">水書道</span></h3>
+          <span class="work-year">2024</span>
+        </div>
+        <p>Calligraphy written on the surface of water</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="fade">
+    <h2 class="sec-title">Research</h2>
+    <ul class="pubs">
+      <li>
+        <span class="pub-title">Drawing Space with Rain: The Umbrella as a Flow Interface</span>
+        <span class="pub-meta">Kana Yamaguchi, Yuga Tsukuda, Yoichi Ochiai — Proc. of NIME (New Interfaces for Musical Expression), 2025</span>
+      </li>
+      <li>
+        <span class="pub-title">The Rain Plays the Umbrella: An Acoustic Analysis of Rain Sounds on Different Umbrella Materials</span>
+        <span class="pub-meta">Kana Yamaguchi, 2025</span>
+      </li>
+      <li>
+        <span class="pub-title">Impression of the sound of rain hitting umbrellas</span>
+        <span class="pub-meta">Kana Yamaguchi, Kosaku Namikawa, Yoshiki Nagatani, Yoichi Ochiai — Proc. of the 24th International Congress on Acoustics, 2022</span>
+      </li>
+    </ul>
+    <p class="placeholder" style="margin-top:1.6rem">Awards: Honorable Mention, Asia Digital Art Award (2025) / Sweat Media Award (2025) / Meikei-kai Award, University of Tsukuba (2025)</p>
+  </section>
+
+  <section class="fade">
+    <h2 class="sec-title">Contact</h2>
+    <div class="contact-links">
+      <a class="contact-line" href="mailto:kana.yamaguchi@digitalnature.slis.tsukuba.ac.jp">Email</a>
+      <!-- TODO: Instagramのアカウント名に差し替え -->
+      <a class="contact-line" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="sea" aria-hidden="true">
+    <div class="sea-layer sea-back">
+      <svg viewBox="0 0 2400 60" preserveAspectRatio="none">
+        <path d="M0,16 q75,-8 150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 t150,0 V60 H0 Z"/>
+      </svg>
+    </div>
+    <div class="sea-layer sea-mid">
+      <svg viewBox="0 0 2400 60" preserveAspectRatio="none">
+        <path d="M0,17 q100,-9 200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 t200,0 V60 H0 Z"/>
+      </svg>
+    </div>
+    <div class="sea-layer sea-front">
+      <svg viewBox="0 0 2400 60" preserveAspectRatio="none">
+        <path d="M0,18 q60,-6 120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 t120,0 V60 H0 Z"/>
+      </svg>
+    </div>
+  </div>
+  <small>© 2026 kana — stars &amp; water</small>
+</footer>
+
+<script>
+// ============================================================
+// フルページWebGL版
+//  - 背景全体をWebGLが描く(空・シェーダー星空・窓の結露)
+//  - 結露はヒーローにいる間だけ。スクロールで自然に消える
+//  - 昼夜はシェーダー内でクロスフェード
+// ============================================================
+
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl', { antialias: false });
+
+const VERT = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uScene;
+uniform sampler2D uBlur;
+uniform sampler2D uWet;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uDay;     // 0=夜 1=昼(クロスフェード)
+uniform float uFogVis;  // 結露の効き具合(スクロールで0へ)
+
+float hash1(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+vec2 hash2(vec2 p) {
+  float n = hash1(p);
+  return vec2(n, hash1(p + n));
+}
+
+vec3 starColor(float t) {
+  vec3 warm  = vec3(1.00, 0.70, 0.48);
+  vec3 white = vec3(1.00, 0.97, 0.92);
+  vec3 blue  = vec3(0.70, 0.80, 1.00);
+  return t < 0.5 ? mix(warm, white, t * 2.0) : mix(white, blue, (t - 0.5) * 2.0);
+}
+
+vec3 starField(vec2 pxPos, float blurSigma, float amp) {
+  vec3 acc = vec3(0.0);
+  const float CELL = 84.0;
+  vec2 base = floor(pxPos / CELL);
+  for (int i = -1; i <= 1; i++)
+  for (int j = -1; j <= 1; j++) {
+    vec2 id = base + vec2(float(i), float(j));
+    vec2 rnd = hash2(id);
+    vec2 spos = (id + rnd) * CELL;
+    vec2 d = pxPos - spos;
+    float r2 = dot(d, d);
+
+    float b = hash1(id + 17.17);
+    float mag = pow(b, 9.0);
+    float tw = 0.78 + 0.22 * sin(uTime * (0.6 + b * 2.6) + rnd.y * 6.283);
+
+    float sigma = 0.8 + mag * 1.8 + blurSigma;
+    float core = exp(-r2 / (2.0 * sigma * sigma));
+    float halo = exp(-r2 / (2.0 * sigma * sigma * 12.0)) * 0.04;
+    float I = (mag * 2.4 + 0.005) * (core + halo) * amp * tw;
+
+    float gate = smoothstep(0.996, 0.999, b);
+    float sw = 2.0 + blurSigma * blurSigma;
+    float s1 = exp(-abs(d.x) * 0.30) * exp(-d.y * d.y / sw);
+    float s2 = exp(-abs(d.y) * 0.30) * exp(-d.x * d.x / sw);
+    I += gate * mag * (s1 + s2) * 0.15 * amp * tw;
+
+    acc += starColor(hash1(id + 3.7)) * I;
+  }
+  return acc;
+}
+
+void main() {
+  vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+  vec2 px = 1.0 / uResolution;
+
+  float w = texture2D(uWet, uv).a * uFogVis;
+
+  float wl = texture2D(uWet, uv - vec2(px.x * 3.0, 0.0)).a;
+  float wr = texture2D(uWet, uv + vec2(px.x * 3.0, 0.0)).a;
+  float wu = texture2D(uWet, uv - vec2(0.0, px.y * 3.0)).a;
+  float wd = texture2D(uWet, uv + vec2(0.0, px.y * 3.0)).a;
+  vec2 grad = vec2(wr - wl, wd - wu) * uFogVis;
+  vec2 refr = grad * 22.0 * px;
+
+  vec2 fragPx = (uv + refr) * uResolution;
+  float skyMask = mix(1.0, 0.35, smoothstep(0.70, 0.80, uv.y));
+  float starAmp = 1.0 - uDay; // 昼は星が消える
+
+  // 手続き星は「無数の暗い星」の地の紋様として控えめに(主役は実在の星)
+  vec3 sharp = texture2D(uScene, uv + refr).rgb;
+  sharp += starField(fragPx, 0.0, 0.5) * skyMask * starAmp;
+
+  vec3 blur = texture2D(uBlur, uv + refr * 0.4).rgb;
+  blur += starField(fragPx, 4.0 + w * 4.0, 0.18) * skyMask * starAmp;
+
+  // 曇りの色:夜は青灰色、昼は白っぽく
+  vec3 fogTint = mix(vec3(0.62, 0.68, 0.76), vec3(0.90, 0.94, 0.97), uDay);
+  vec3 fogged = mix(blur, fogTint, 0.40 * w);
+
+  vec3 col = mix(sharp, fogged, smoothstep(0.03, 0.7, w));
+
+  float edge = length(grad);
+  col += vec3(0.9, 0.95, 1.0) * edge * 0.4;
+
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function makeShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+    throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+
+const prog = gl.createProgram();
+gl.attachShader(prog, makeShader(gl.VERTEX_SHADER, VERT));
+gl.attachShader(prog, makeShader(gl.FRAGMENT_SHADER, FRAG));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const aPos = gl.getAttribLocation(prog, 'aPos');
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+const U = {};
+for (const name of ['uScene','uBlur','uWet','uResolution','uTime','uDay','uFogVis'])
+  U[name] = gl.getUniformLocation(prog, name);
+
+function makeTexture() {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+const texScene = makeTexture();
+const texBlur = makeTexture();
+const texWet = makeTexture();
+
+// ---------- 昼夜 ----------
+const body = document.body;
+const toggleBtn = document.getElementById('modeToggle');
+const hour = new Date().getHours();
+let isDay = hour >= 6 && hour < 18;
+let dayCur = isDay ? 1 : 0;   // シェーダーに渡すクロスフェード値
+
+function applyModeUI() {
+  body.classList.toggle('day', isDay);
+  toggleBtn.textContent = isDay ? '☀' : '☾';
+}
+toggleBtn.addEventListener('click', () => { isDay = !isDay; applyModeUI(); });
+applyModeUI();
+
+// ---------- 実在の星:その日その時刻の「南の空」 ----------
+// 明るい星のカタログ [赤経(時), 赤緯(度), 等級, B-V色指数]
+// つくばから見えないほど南の星は載せていない
+const STAR_CATALOG = [
+  [6.752,-16.716,-1.46,0.00],  // シリウス
+  [14.261,19.182,-0.05,1.23],  // アークトゥルス
+  [18.616,38.784,0.03,0.00],   // ベガ
+  [5.278,45.998,0.08,0.80],    // カペラ
+  [5.242,-8.202,0.13,-0.03],   // リゲル
+  [7.655,5.225,0.34,0.42],     // プロキオン
+  [5.919,7.407,0.45,1.85],     // ベテルギウス
+  [19.846,8.868,0.77,0.22],    // アルタイル
+  [4.599,16.509,0.85,1.54],    // アルデバラン
+  [16.490,-26.432,0.96,1.83],  // アンタレス
+  [13.420,-11.161,0.97,-0.24], // スピカ
+  [7.755,28.026,1.14,1.00],    // ポルックス
+  [22.961,-29.622,1.16,0.09],  // フォーマルハウト
+  [20.690,45.280,1.25,0.09],   // デネブ
+  [10.139,11.967,1.35,-0.11],  // レグルス
+  [6.977,-28.972,1.50,-0.21],  // アダーラ
+  [7.576,31.888,1.58,0.03],    // カストル
+  [17.560,-37.104,1.62,-0.22], // シャウラ
+  [5.418,6.350,1.64,-0.22],    // ベラトリックス
+  [5.438,28.608,1.65,-0.13],   // エルナト
+  [5.604,-1.202,1.69,-0.18],   // アルニラム
+  [5.679,-1.943,1.74,-0.20],   // アルニタク
+  [12.900,55.960,1.76,-0.02],  // アリオト
+  [11.062,61.751,1.79,1.07],   // ドゥーベ
+  [3.405,49.861,1.79,0.48],    // ミルファク
+  [18.403,-34.385,1.85,-0.03], // カウス・アウストラリス
+  [13.792,49.313,1.86,-0.10],  // アルカイド
+  [7.140,-26.393,1.84,0.68],   // ウェズン
+  [17.622,-42.998,1.87,0.40],  // サルガス
+  [5.992,44.948,1.90,0.03],    // メンカリナン
+  [6.629,16.399,1.92,0.00],    // アルヘナ
+  [6.378,-17.956,1.98,-0.23],  // ミルザム
+  [9.460,-8.659,1.98,1.44],    // アルファルド
+  [2.530,89.264,1.98,0.60],    // 北極星
+  [2.120,23.463,2.00,1.15],    // ハマル
+  [0.726,-17.987,2.02,1.02],   // デネブ・カイトス
+  [13.399,54.925,2.04,0.02],   // ミザール
+  [18.921,-26.297,2.05,-0.22], // ヌンキ
+  [1.162,35.621,2.05,1.58],    // ミラク
+  [0.140,29.091,2.06,-0.11],   // アルフェラッツ
+  [5.796,-9.670,2.06,-0.17],   // サイフ
+  [17.582,12.560,2.07,0.15],   // ラス・アルハゲ
+  [14.845,74.155,2.08,1.47],   // コカブ
+  [10.333,19.842,2.08,1.12],   // アルギエバ
+  [3.136,40.956,2.12,-0.05],   // アルゴル
+  [11.818,14.572,2.14,0.09],   // デネボラ
+  [15.578,26.715,2.23,-0.02],  // アルフェッカ
+  [5.533,-0.299,2.23,-0.22],   // ミンタカ
+  [20.371,40.257,2.23,0.68],   // サドル
+  [17.943,51.489,2.23,1.52],   // エルタニン
+  [0.675,56.537,2.24,1.17],    // シェダル
+  [2.065,42.330,2.26,1.37],    // アルマク
+  [0.153,59.150,2.27,0.34],    // カフ
+  [16.836,-34.293,2.29,-0.22], // ラーラワグ
+  [16.006,-22.622,2.32,-0.12], // ジュバ
+  [11.031,56.382,2.37,0.03],   // メラク
+  [14.749,27.074,2.37,0.97],   // イザール
+  [17.708,-39.030,2.39,-0.22], // ギルタブ
+  [21.736,9.875,2.40,1.53],    // エニフ
+  [23.063,28.083,2.42,1.67],   // シェアト
+  [17.173,-15.725,2.43,0.06],  // サビク
+  [11.897,53.695,2.44,0.04],   // フェクダ
+  [7.401,-29.303,2.45,-0.08],  // アルドラ
+  [20.770,33.970,2.46,1.03],   // ギェナー(はくちょう座ε)
+  [21.310,62.586,2.46,0.22],   // アルデラミン
+  [23.079,15.205,2.49,-0.04],  // マルカブ
+  [3.038,4.090,2.53,1.64],     // メンカル
+  [11.235,20.524,2.56,0.13],   // ゾスマ
+  [15.738,6.426,2.62,1.17],    // ウヌカルハイ
+  [1.430,60.235,2.68,0.13],    // ルクバー
+  [18.350,-29.828,2.70,1.38],  // カウス・メディア
+  [19.771,10.613,2.72,1.51],   // タラゼド
+  [16.503,21.490,2.78,0.94],   // コルネフォロス
+  [0.220,15.184,2.83,-0.19],   // アルゲニブ
+  [19.749,45.131,2.87,-0.03],  // はくちょう座δ
+  [12.257,57.033,3.31,0.08]    // メグレズ(北斗七星の形のため)
+];
+
+const OBS = { lat: 36.083, lon: 140.076 };  // つくば
+const AZ_CENTER = 180;   // 窓が向いている方角(180=南。90=東, 270=西)
+const FOV_AZ = 110;      // 窓の横の視野(度)
+const ALT_TOP = 78;      // 画面上端の高度(度)
+const HORIZON = 0.70;    // 画面のどこが地平線(水面)か
+
+// B-V色指数 → 色(青白い高温星 〜 オレンジの低温星)
+function starTint(bv) {
+  const t = Math.max(0, Math.min(1, (bv + 0.3) / 1.9));
+  let r, g, b;
+  if (t < 0.35) {
+    const k = t / 0.35;
+    r = 0.72 + k * 0.28; g = 0.82 + k * 0.16; b = 1.0 - k * 0.06;
+  } else {
+    const k = (t - 0.35) / 0.65;
+    r = 1.0; g = 0.98 - k * 0.30; b = 0.94 - k * 0.49;
+  }
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+}
+
+// その瞬間の恒星時から、各星の高度・方位を求めて描く
+function drawRealStars(w, h, globalAlpha, time) {
+  const now = new Date();
+  const dDays = (now.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000;
+  const UT = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
+  let lst = (100.46 + 0.985647332 * dDays + OBS.lon + 15 * UT) % 360;
+  if (lst < 0) lst += 360;
+
+  const rad = Math.PI / 180;
+  const latR = OBS.lat * rad;
+
+  for (let i = 0; i < STAR_CATALOG.length; i++) {
+    const [raH, decD, mag, bv] = STAR_CATALOG[i];
+    const haR = (lst - raH * 15) * rad;
+    const decR = decD * rad;
+    const sinAlt = Math.sin(decR) * Math.sin(latR) + Math.cos(decR) * Math.cos(latR) * Math.cos(haR);
+    const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt))) / rad;
+    if (alt < 0.5) continue;
+    const cosAz = (Math.sin(decR) - sinAlt * Math.sin(latR)) /
+                  (Math.cos(Math.asin(sinAlt)) * Math.cos(latR));
+    let az = Math.acos(Math.max(-1, Math.min(1, cosAz))) / rad;
+    if (Math.sin(haR) > 0) az = 360 - az;
+
+    let azd = ((az - AZ_CENTER + 540) % 360) - 180;
+    if (Math.abs(azd) > FOV_AZ / 2 + 4) continue;
+
+    const x = w * (0.5 + azd / FOV_AZ);
+    const y = h * HORIZON * (1 - alt / ALT_TOP);
+    if (y < -10) continue;
+
+    const bright = Math.pow(10, -0.4 * mag);           // 等級 → 光度
+    const tw = 0.8 + 0.2 * Math.sin(time * (0.7 + (i % 7) * 0.35) + i * 1.7);
+    const [cr, cg, cb] = starTint(bv);
+    const R = Math.min(16, 4.5 + bright * 3.2);        // にじみの半径
+    const a = Math.min(1, 0.35 + bright * 0.45) * tw * globalAlpha;
+
+    const g = sc.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, `rgba(255,255,255,${a})`);
+    g.addColorStop(0.18, `rgba(${cr},${cg},${cb},${a * 0.8})`);
+    g.addColorStop(0.5, `rgba(${cr},${cg},${cb},${a * 0.16})`);
+    g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+    sc.fillStyle = g;
+    sc.beginPath(); sc.arc(x, y, R, 0, Math.PI * 2); sc.fill();
+
+    // とても明るい星には十字の光条
+    if (mag < 0.9) {
+      const L = R * 2.6;
+      sc.strokeStyle = `rgba(${cr},${cg},${cb},${a * 0.35})`;
+      sc.lineWidth = 1;
+      sc.beginPath(); sc.moveTo(x - L, y); sc.lineTo(x + L, y); sc.stroke();
+      sc.beginPath(); sc.moveTo(x, y - L); sc.lineTo(x, y + L); sc.stroke();
+    }
+  }
+}
+
+// ---------- 窓の向こうの景色(2Dキャンバス) ----------
+const sceneCv = document.createElement('canvas');
+const sc = sceneCv.getContext('2d');
+const blurCv = document.createElement('canvas');
+const bc = blurCv.getContext('2d');
+
+let reflections = [], clouds = [], sparkles = [];
+let meteor = null, meteorTimer = 500;
+let flyers = [], flyTimer = 600;
+
+function buildScene(w, h) {
+  reflections = []; clouds = []; sparkles = [];
+  flyers = []; meteor = null;
+  const n = Math.min(220, Math.floor(w * h / 5000));
+  for (let i = 0; i < n / 5; i++) {
+    reflections.push({
+      x: Math.random() * w, y: h * (0.78 + Math.random() * 0.2),
+      len: 5 + Math.random() * 15,
+      tw: Math.random() * Math.PI * 2,
+      sp: 0.008 + Math.random() * 0.015
+    });
+  }
+  for (let i = 0; i < 6; i++) {
+    clouds.push({
+      x: Math.random() * w, y: h * (0.08 + Math.random() * 0.35),
+      w: 140 + Math.random() * 260, h: 28 + Math.random() * 36,
+      sp: 0.1 + Math.random() * 0.18, a: 0.25 + Math.random() * 0.3
+    });
+  }
+  for (let i = 0; i < n / 4; i++) {
+    sparkles.push({
+      x: Math.random() * w, y: h * (0.72 + Math.random() * 0.26),
+      tw: Math.random() * Math.PI * 2,
+      sp: 0.02 + Math.random() * 0.04, r: 0.7 + Math.random() * 1.4
+    });
+  }
+}
+
+const BALLOON_COLORS = [
+  'rgba(214, 138, 138, 0.85)', 'rgba(224, 188, 130, 0.85)',
+  'rgba(146, 178, 214, 0.85)', 'rgba(170, 200, 160, 0.85)'
+];
+
+function spawnFlyer(w, h) {
+  if (Math.random() < 0.55) {
+    flyers.push({
+      kind: 'balloon',
+      x: w * (0.1 + Math.random() * 0.8), y: h + 30,
+      vy: -(0.3 + Math.random() * 0.2),
+      sway: Math.random() * Math.PI * 2,
+      color: BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)]
+    });
+  } else {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    flyers.push({
+      kind: 'plane',
+      x: dir > 0 ? -50 : w + 50,
+      y: h * (0.1 + Math.random() * 0.25),
+      vx: dir * (0.55 + Math.random() * 0.3),
+      bob: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function drawFlyer(f, w) {
+  if (f.kind === 'balloon') {
+    f.sway += 0.018; f.y += f.vy;
+    const x = f.x + Math.sin(f.sway) * 10;
+    sc.fillStyle = f.color;
+    sc.beginPath(); sc.ellipse(x, f.y, 8, 10, 0, 0, Math.PI * 2); sc.fill();
+    sc.strokeStyle = 'rgba(120,140,160,0.5)';
+    sc.lineWidth = 1;
+    sc.beginPath();
+    sc.moveTo(x, f.y + 10);
+    sc.quadraticCurveTo(x + 3, f.y + 19, x - 1, f.y + 27);
+    sc.stroke();
+    return f.y > -50;
+  }
+  if (f.kind === 'plane') {
+    f.x += f.vx; f.bob += 0.02;
+    const y = f.y + Math.sin(f.bob) * 3;
+    sc.save();
+    sc.translate(f.x, y);
+    if (f.vx < 0) sc.scale(-1, 1);
+    sc.strokeStyle = 'rgba(70,100,130,0.6)';
+    sc.lineWidth = 1.5;
+    sc.lineCap = 'round';
+    sc.beginPath(); sc.moveTo(-14, 1); sc.lineTo(12, 0); sc.stroke();
+    sc.beginPath(); sc.moveTo(-2, -7); sc.lineTo(10, -7); sc.stroke();
+    sc.beginPath(); sc.moveTo(-3, 4); sc.lineTo(11, 4); sc.stroke();
+    sc.lineWidth = 1;
+    sc.beginPath(); sc.moveTo(0, -7); sc.lineTo(0, 4); sc.stroke();
+    sc.beginPath(); sc.moveTo(8, -7); sc.lineTo(9, 4); sc.stroke();
+    sc.beginPath(); sc.moveTo(-14, 1); sc.lineTo(-17, -4); sc.stroke();
+    sc.beginPath(); sc.moveTo(13, -3); sc.lineTo(13, 3); sc.stroke();
+    sc.restore();
+    return f.x > -90 && f.x < w + 90;
+  }
+  return false;
+}
+
+function drawScene() {
+  const w = sceneCv.width, h = sceneCv.height;
+  const d = dayCur;
+
+  // --- 夜の空(ベース) ---
+  const ng = sc.createLinearGradient(0, 0, 0, h);
+  ng.addColorStop(0, '#070d20');
+  ng.addColorStop(0.55, '#10204a');
+  ng.addColorStop(0.62, '#0d2137');
+  ng.addColorStop(1, '#081726');
+  sc.globalAlpha = 1;
+  sc.fillStyle = ng;
+  sc.fillRect(0, 0, w, h);
+
+  // --- 昼の空(クロスフェードで上書き) ---
+  if (d > 0.01) {
+    const dg = sc.createLinearGradient(0, 0, 0, h);
+    dg.addColorStop(0, '#d8edf8');
+    dg.addColorStop(0.35, '#bfe0f2');
+    dg.addColorStop(0.55, '#a5d2ea');
+    dg.addColorStop(0.62, '#8fc4de');
+    dg.addColorStop(1, '#7ab4d2');
+    sc.globalAlpha = d;
+    sc.fillStyle = dg;
+    sc.fillRect(0, 0, w, h);
+  }
+
+  // --- 夜の要素 ---
+  if (d < 0.99) {
+    // その日その時刻の、本物の南の空
+    drawRealStars(w, h, 1 - d, performance.now() / 1000);
+    sc.globalAlpha = 1 - d;
+    for (const r of reflections) {
+      r.tw += r.sp;
+      const a = 0.05 + 0.15 * (0.5 + 0.5 * Math.sin(r.tw));
+      const lg = sc.createLinearGradient(r.x, r.y, r.x, r.y + r.len);
+      lg.addColorStop(0, `rgba(200,225,245,${a})`);
+      lg.addColorStop(1, 'rgba(200,225,245,0)');
+      sc.fillStyle = lg;
+      sc.fillRect(r.x - 0.7, r.y, 1.4, r.len);
+    }
+    // 流れ星
+    if (!isDay) {
+      meteorTimer--;
+      if (meteorTimer <= 0 && !meteor) {
+        meteor = {
+          x: w * (0.2 + Math.random() * 0.6), y: h * (0.05 + Math.random() * 0.2),
+          vx: (Math.random() < 0.5 ? 1 : -1) * (4 + Math.random() * 2),
+          vy: 1 + Math.random(), life: 40
+        };
+        meteorTimer = 500 + Math.random() * 700;
+      }
+    }
+    if (meteor) {
+      const m = meteor;
+      m.x += m.vx; m.y += m.vy; m.life--;
+      const a = Math.min(1, m.life / 25) * 0.9;
+      const lg = sc.createLinearGradient(m.x, m.y, m.x - m.vx * 8, m.y - m.vy * 8);
+      lg.addColorStop(0, `rgba(255,253,240,${a})`);
+      lg.addColorStop(1, 'rgba(255,253,240,0)');
+      sc.strokeStyle = lg;
+      sc.lineWidth = 1.4;
+      sc.beginPath(); sc.moveTo(m.x, m.y); sc.lineTo(m.x - m.vx * 8, m.y - m.vy * 8); sc.stroke();
+      if (m.life <= 0) meteor = null;
+    }
+  }
+
+  // --- 昼の要素 ---
+  if (d > 0.01) {
+    sc.globalAlpha = d;
+    for (const c of clouds) {
+      c.x += c.sp;
+      if (c.x - c.w > w) c.x = -c.w;
+      const g = sc.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.w / 2);
+      g.addColorStop(0, `rgba(255,255,255,${c.a})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      sc.fillStyle = g;
+      sc.save();
+      sc.translate(c.x, c.y);
+      sc.scale(1, c.h / (c.w / 2));
+      sc.beginPath();
+      sc.arc(0, 0, c.w / 2, 0, Math.PI * 2);
+      sc.fill();
+      sc.restore();
+    }
+    for (const s of sparkles) {
+      s.tw += s.sp;
+      const a = 0.15 + 0.45 * (0.5 + 0.5 * Math.sin(s.tw));
+      sc.beginPath();
+      sc.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      sc.fillStyle = `rgba(255,255,255,${a})`;
+      sc.fill();
+    }
+    // 風船と複葉機(昼だけ、ごくたまに)
+    if (isDay) {
+      flyTimer--;
+      if (flyTimer <= 0 && flyers.length < 2) {
+        spawnFlyer(w, h);
+        flyTimer = 1200 + Math.random() * 1800;
+      }
+    }
+    for (let i = flyers.length - 1; i >= 0; i--) {
+      if (!drawFlyer(flyers[i], w)) flyers.splice(i, 1);
+    }
+  }
+
+  // --- 名前(窓の向こう側・スクロールで上に流れる) ---
+  const scroll = window.scrollY * (h / window.innerHeight);
+  const nameY = h * 0.46 - scroll;
+  if (nameY > -h * 0.1) {
+    sc.globalAlpha = 1;
+    sc.font = `${Math.floor(w * 0.045)}px "Zen Old Mincho", serif`;
+    if ('letterSpacing' in sc) sc.letterSpacing = `${Math.floor(w * 0.01)}px`;
+    sc.textAlign = 'center';
+    sc.textBaseline = 'middle';
+    sc.shadowColor = d > 0.5 ? 'rgba(58,124,165,0.4)' : 'rgba(143,193,227,0.5)';
+    sc.shadowBlur = 18;
+    sc.fillStyle = d > 0.5 ? '#23405a' : '#f5f1e6';
+    sc.fillText('kana yamaguchi', w / 2, nameY);
+    sc.shadowBlur = 0;
+    if ('letterSpacing' in sc) sc.letterSpacing = '0px';
+  }
+  sc.globalAlpha = 1;
+}
+
+// ---------- 濡れ具合マップ ----------
+const wetCv = document.createElement('canvas');
+const wc = wetCv.getContext('2d');
+
+function paintWet() {
+  const w = wetCv.width, h = wetCv.height;
+  const g = wc.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(255,255,255,0.75)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+  g.addColorStop(1, 'rgba(255,255,255,1)');
+  wc.fillStyle = g;
+  wc.fillRect(0, 0, w, h);
+  for (let i = 0; i < 50; i++) {
+    const x = Math.random() * w, y = Math.random() * h, r = 30 + Math.random() * 80;
+    const rg = wc.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(235,235,235,0.25)');
+    rg.addColorStop(1, 'rgba(235,235,235,0)');
+    wc.fillStyle = rg;
+    wc.beginPath(); wc.arc(x, y, r, 0, Math.PI * 2); wc.fill();
+  }
+}
+
+function wipe(x, y) {
+  wc.globalCompositeOperation = 'destination-out';
+  const g = wc.createRadialGradient(x, y, 0, x, y, 46);
+  g.addColorStop(0, 'rgba(0,0,0,0.5)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  wc.fillStyle = g;
+  wc.beginPath(); wc.arc(x, y, 46, 0, Math.PI * 2); wc.fill();
+  wc.globalCompositeOperation = 'source-over';
+}
+
+function refog() {
+  wc.fillStyle = 'rgba(255,255,255,0.006)';
+  wc.fillRect(0, 0, wetCv.width, wetCv.height);
+}
+
+// ---------- 入力(結露が効いている時だけ拭ける) ----------
+let fogVis = 1;
+function pointerWipe(cx, cy) {
+  if (fogVis < 0.05) return;
+  const r = canvas.getBoundingClientRect();
+  wipe((cx - r.left) * (wetCv.width / r.width),
+       (cy - r.top) * (wetCv.height / r.height));
+}
+window.addEventListener('mousemove', e => pointerWipe(e.clientX, e.clientY));
+window.addEventListener('touchmove', e => {
+  pointerWipe(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+
+const heroEl = document.getElementById('hero');
+window.addEventListener('scroll', () => {
+  fogVis = Math.max(0, 1 - window.scrollY / (window.innerHeight * 0.85));
+  // 窓から離れたら、ヒーロー全体を普通にスクロールできるように戻す
+  heroEl.style.touchAction = window.scrollY < window.innerHeight * 0.3 ? 'none' : 'auto';
+});
+
+// ---------- リサイズ & ループ ----------
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = window.innerWidth * dpr;
+  canvas.height = window.innerHeight * dpr;
+  sceneCv.width = window.innerWidth;
+  sceneCv.height = window.innerHeight;
+  blurCv.width = sceneCv.width;
+  blurCv.height = sceneCv.height;
+  wetCv.width = Math.floor(window.innerWidth * 0.6);
+  wetCv.height = Math.floor(window.innerHeight * 0.6);
+  buildScene(sceneCv.width, sceneCv.height);
+  paintWet();
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function upload(unit, tex, cv) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+}
+
+function frame() {
+  // 昼夜クロスフェード(ゆっくり)
+  const target = isDay ? 1 : 0;
+  dayCur += (target - dayCur) * 0.02;
+  if (Math.abs(target - dayCur) < 0.002) dayCur = target;
+
+  drawScene();
+  refog();
+  bc.filter = 'blur(11px)';
+  bc.drawImage(sceneCv, 0, 0);
+
+  upload(0, texScene, sceneCv);
+  upload(1, texBlur, blurCv);
+  upload(2, texWet, wetCv);
+  gl.uniform1i(U.uScene, 0);
+  gl.uniform1i(U.uBlur, 1);
+  gl.uniform1i(U.uWet, 2);
+  gl.uniform2f(U.uResolution, sceneCv.width, sceneCv.height);
+  gl.uniform1f(U.uTime, performance.now() / 1000);
+  gl.uniform1f(U.uDay, dayCur);
+  gl.uniform1f(U.uFogVis, fogVis);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  requestAnimationFrame(frame);
+}
+frame();
+
+// ---------- スクロールでふわっと ----------
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.15 });
+document.querySelectorAll('.fade').forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>
