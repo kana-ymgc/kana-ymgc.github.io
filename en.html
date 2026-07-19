@@ -958,8 +958,29 @@ function pointerWipe(cx, cy) {
        (cy - r.top) * (wetCv.height / r.height));
 }
 window.addEventListener('mousemove', e => pointerWipe(e.clientX, e.clientY));
+
+// タッチ:ゆっくりなぞれば描画、シュッと上にフリックしたらスクロール
+let touchStart = null, flicked = false;
+window.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  touchStart = { x: t.clientX, y: t.clientY, time: performance.now() };
+  flicked = false;
+}, { passive: true });
 window.addEventListener('touchmove', e => {
-  pointerWipe(e.touches[0].clientX, e.touches[0].clientY);
+  const t = e.touches[0];
+  if (flicked) return;
+  if (touchStart) {
+    const dy = t.clientY - touchStart.y;
+    const dx = t.clientX - touchStart.x;
+    const dt = performance.now() - touchStart.time;
+    // 素早い縦フリック → 次のセクションへ
+    if (dt < 400 && dy < -70 && Math.abs(dy) > 1.8 * Math.abs(dx)) {
+      flicked = true;
+      window.scrollBy({ top: window.innerHeight * 0.92, behavior: 'smooth' });
+      return;
+    }
+  }
+  pointerWipe(t.clientX, t.clientY);
 }, { passive: true });
 
 const heroEl = document.getElementById('hero');

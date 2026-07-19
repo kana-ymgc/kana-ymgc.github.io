@@ -821,8 +821,26 @@
     const r = hero.getBoundingClientRect();
     if (e.clientY >= r.top && e.clientY <= r.bottom) wipe(e.clientX, e.clientY - r.top);
   });
+  // タッチ:ゆっくりなぞれば描画、シュッと上にフリックしたらスクロール
+  let touchStart = null, flicked = false;
+  window.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    touchStart = { x: t.clientX, y: t.clientY, time: performance.now() };
+    flicked = false;
+  }, { passive: true });
   window.addEventListener('touchmove', e => {
     const t = e.touches[0];
+    if (flicked) return;
+    if (touchStart) {
+      const dy = t.clientY - touchStart.y;
+      const dx = t.clientX - touchStart.x;
+      const dt = performance.now() - touchStart.time;
+      if (dt < 400 && dy < -70 && Math.abs(dy) > 1.8 * Math.abs(dx)) {
+        flicked = true;
+        window.scrollBy({ top: window.innerHeight * 0.92, behavior: 'smooth' });
+        return;
+      }
+    }
     const r = hero.getBoundingClientRect();
     if (t.clientY >= r.top && t.clientY <= r.bottom) wipe(t.clientX, t.clientY - r.top);
   }, { passive: true });
