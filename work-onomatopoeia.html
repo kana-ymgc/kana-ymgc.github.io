@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>オノマトペがうまれるところ — kana yamaguchi</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Klee One', cursive;
+    color: #7d2823;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.5), transparent 55%),
+      linear-gradient(180deg, #f5b3ab 0%, #ef8f86 30%, #e25b52 65%, #ce3a36 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    line-height: 2.0;
+    overflow-x: hidden;
+  }
+
+  canvas#field {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+
+  main {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16vh 1.6rem 6rem;
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  main a { pointer-events: auto; }
+
+  .back {
+    display: inline-block;
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    color: #a8453d;
+    text-decoration: none;
+    margin-bottom: 4.5rem;
+    border-bottom: 1px solid rgba(160, 60, 52, 0.4);
+    padding-bottom: 2px;
+  }
+
+  h1 {
+    font-family: 'Zen Old Mincho', serif;
+    font-weight: 500;
+    font-size: clamp(1.5rem, 4.6vw, 2.2rem);
+    letter-spacing: 0.16em;
+    color: #d5372e;
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.8);
+  }
+  .subtitle {
+    margin-top: 0.8rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.16em;
+    color: #b8544b;
+  }
+  .authors {
+    margin-top: 1.6rem;
+    font-size: 0.9rem;
+    letter-spacing: 0.12em;
+    color: #8a2f28;
+  }
+  .meta {
+    margin-top: 2.2rem;
+    font-size: 0.8rem;
+    color: #b8544b;
+    letter-spacing: 0.06em;
+  }
+  .desc { margin-top: 2.4rem; font-size: 0.92rem; }
+  .desc p + p { margin-top: 1.3rem; }
+  .placeholder { color: #b8544b; font-size: 0.84rem; }
+</style>
+</head>
+<body>
+
+<canvas id="field"></canvas>
+
+<main>
+  <a class="back" href="index.html">← kana yamaguchi</a>
+
+  <h1>オノマトペがうまれるところ</h1>
+  <p class="subtitle">Onomatopoeia Coming into Being</p>
+
+  <p class="authors">山口 果那 + 岡村 美紀</p>
+
+  <p class="meta">2025 / 場所:チャレンジタワー(愛知県児童総合センター)<br>
+  汗かくメディア賞</p>
+
+  <div class="desc">
+    <p>「さらさら」「ぷるぷる」「ざあざあ」——</p>
+    <p>オノマトペは、音のひびきで意味をあらわす、ことばのはじまりのような存在です。この作品では、塔のスロープを歩くことで、まだ意味を持たない音がうまれ、ほかの音と重なり合いながら、ひとつの風景を形づくっていきます。</p>
+    <p>耳を澄ませたとき、音は少しずつイメージをまとい、オノマトペとして意味を帯びはじめます。いくつものオノマトペが響き合うことで、新しい音と意味の場が生まれていくのです。</p>
+    <p>ことばのはじまりの感覚を、ぜひからだで味わってみてください。</p>
+  </div>
+</main>
+
+<script>
+// ============================================================
+// オノマトペがうまれるところ:
+//   5種類の「かたち」が、かたちに合ったオノマトペを生む
+//   ずっと見ているとゲシュタルト崩壊してくる(音は今後)
+// ============================================================
+const canvas = document.getElementById('field');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+// ---------- かたちとオノマトペの音素 ----------
+// bouba/kiki:丸い形は丸い音、尖った形は尖った音
+const TYPES = [
+  {
+    key: 'round',   // まる
+    color: 'rgba(255, 255, 255, 0.85)',
+    sylls: ['ぽ', 'も', 'ま', 'ころ', 'ぼ', 'ぷく'],
+    tails: ['ん', 'ーん', 'り']
+  },
+  {
+    key: 'spiky',   // とげとげ
+    color: 'rgba(255, 244, 240, 0.72)',
+    sylls: ['ギ', 'カ', 'ツ', 'キ', 'ザ', 'チ'],
+    tails: ['ッ', 'ッ!', 'ン']
+  },
+  {
+    key: 'liquid',  // みず
+    color: 'rgba(255, 255, 255, 0.62)',
+    sylls: ['ぴちょ', 'ちゃ', 'ぷ', 'じゃ', 'しゃ', 'ぽた'],
+    tails: ['っ', 'ん', 'ーん']
+  },
+  {
+    key: 'fluffy',  // ふわふわ
+    color: 'rgba(255, 250, 248, 0.78)',
+    sylls: ['ふ', 'わ', 'ほ', 'も', 'ぽ'],
+    tails: ['ー', 'わり', 'ん']
+  },
+  {
+    key: 'jelly',   // ぷるぷる
+    color: 'rgba(255, 240, 236, 0.68)',
+    sylls: ['ぷ', 'る', 'たぷ', 'ぷよ', 'ゆ'],
+    tails: ['ん', 'るん', 'っ']
+  }
+];
+
+// 形に合ったオノマトペをランダム生成
+function makeWord(type) {
+  const n = 1 + (Math.random() * 2 | 0);   // 音節1〜2個
+  let w = '';
+  for (let i = 0; i < n; i++) w += type.sylls[(Math.random() * type.sylls.length) | 0];
+  // ときどき繰り返し(ぷるぷる、みたいに)
+  if (Math.random() < 0.4) w = w + w;
+  w += type.tails[(Math.random() * type.tails.length) | 0];
+  return w;
+}
+
+// ---------- うまれるもの ----------
+const beings = [];
+
+function spawn() {
+  const type = TYPES[(Math.random() * TYPES.length) | 0];
+  beings.push({
+    type,
+    word: makeWord(type),
+    x: W * (0.08 + Math.random() * 0.84),
+    y: H * (0.1 + Math.random() * 0.8),
+    size: 14 + Math.random() * 26,
+    born: performance.now(),
+    life: 5200 + Math.random() * 3000,
+    seed: Math.random() * Math.PI * 2,
+    drift: (Math.random() - 0.5) * 0.14
+  });
+  if (beings.length > 26) beings.shift();
+}
+
+// ---------- かたちの描画 ----------
+function drawShape(b, t, alpha) {
+  const s = b.size * (0.6 + 0.4 * Math.min(1, t * 3));  // ぽこっと生まれる
+  const wob = Math.sin(performance.now() / 300 + b.seed);
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = b.type.color;
+
+  switch (b.type.key) {
+    case 'round': {
+      ctx.beginPath();
+      ctx.arc(0, 0, s * (1 + wob * 0.04), 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'spiky': {
+      ctx.beginPath();
+      const spikes = 8;
+      for (let i = 0; i < spikes * 2; i++) {
+        const ang = i * Math.PI / spikes;
+        const r = i % 2 === 0 ? s * 1.25 : s * 0.5;
+        ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'liquid': {
+      // しずく形
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 1.2);
+      ctx.bezierCurveTo(s * 0.9, -s * 0.1, s * 0.75, s * 0.75, 0, s * 0.85);
+      ctx.bezierCurveTo(-s * 0.75, s * 0.75, -s * 0.9, -s * 0.1, 0, -s * 1.2);
+      ctx.fill();
+      break;
+    }
+    case 'fluffy': {
+      // もこもこ(円の集合)
+      for (let i = 0; i < 6; i++) {
+        const ang = i * Math.PI / 3 + b.seed;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * s * 0.55, Math.sin(ang) * s * 0.45, s * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'jelly': {
+      // ぷるぷる(揺れる楕円)
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * (1 + wob * 0.16), s * (1 - wob * 0.16), 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+  }
+
+  // ことば
+  ctx.globalAlpha = alpha;
+  ctx.font = `600 ${Math.max(13, s * 0.62)}px 'Klee One', cursive`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.fillText(b.word, 0, -s * 1.5 - 6 + wob * 2);
+  ctx.restore();
+}
+
+// ---------- ループ ----------
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let spawnTimer = 0;
+
+function drawSpiral(now) {
+  const cx = W / 2, cy = H * 0.44;
+  const rx = Math.min(W * 0.34, 420);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+  ctx.shadowBlur = 26;
+  for (let i = 0; i < 4; i++) {
+    const y = cy - 100 + i * 64 + Math.sin(now / 2600 + i * 1.3) * 5;
+    ctx.beginPath();
+    ctx.ellipse(cx, y, rx + i * 10, 66, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 30;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function frame() {
+  ctx.clearRect(0, 0, W, H);
+  drawSpiral(performance.now());
+
+  spawnTimer--;
+  if (spawnTimer <= 0) {
+    spawn();
+    spawnTimer = 40 + Math.random() * 70;   // 0.7〜1.8秒にひとつ、うまれる
+  }
+
+  const now = performance.now();
+  for (let i = beings.length - 1; i >= 0; i--) {
+    const b = beings[i];
+    const t = (now - b.born) / b.life;
+    if (t >= 1) { beings.splice(i, 1); continue; }
+    b.x += b.drift;
+    b.y -= 0.06;   // ゆっくり浮かぶ
+    // ぽこっと生まれて、ふっと消える
+    const alpha = t < 0.1 ? t / 0.1 : t > 0.75 ? (1 - t) / 0.25 : 1;
+    drawShape(b, t, alpha * 0.9);
+  }
+
+  requestAnimationFrame(frame);
+}
+frame();
+
+// タップ/クリックでもうまれる
+window.addEventListener('pointerdown', e => {
+  const type = TYPES[(Math.random() * TYPES.length) | 0];
+  beings.push({
+    type,
+    word: makeWord(type),
+    x: e.clientX, y: e.clientY,
+    size: 16 + Math.random() * 24,
+    born: performance.now(),
+    life: 6000,
+    seed: Math.random() * Math.PI * 2,
+    drift: (Math.random() - 0.5) * 0.14
+  });
+});
+</script>
+
+<script>
+// オーバーレイ(iframe)として開かれたときは、戻るリンクを隠す
+if (location.search.indexOf('embed') !== -1) {
+  const b = document.querySelector('.back');
+  if (b) b.style.display = 'none';
+}
+</script>
+</body>
+</html>

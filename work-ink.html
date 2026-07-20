@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水書道 — kana yamaguchi</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&family=Klee+One:wght@400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Klee One', cursive;
+    color: #3a3733;
+    background: #edeae3;
+    line-height: 2.0;
+    overflow-x: hidden;
+  }
+
+  /* 水を張った紙(背景) */
+  canvas#ink {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+
+  main {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16vh 1.6rem 6rem;
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  main a { pointer-events: auto; }
+
+  .back {
+    display: inline-block;
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    color: #8d867c;
+    text-decoration: none;
+    margin-bottom: 4.5rem;
+    border-bottom: 1px solid rgba(90, 84, 76, 0.25);
+    padding-bottom: 2px;
+  }
+
+  h1 {
+    font-family: 'Zen Old Mincho', serif;
+    font-weight: 500;
+    font-size: clamp(1.6rem, 5vw, 2.3rem);
+    letter-spacing: 0.22em;
+    color: #26231f;
+  }
+  .subtitle {
+    margin-top: 0.8rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.16em;
+    color: #8d867c;
+  }
+  .meta {
+    margin-top: 2.8rem;
+    font-size: 0.8rem;
+    color: #8d867c;
+    letter-spacing: 0.06em;
+  }
+  .desc { margin-top: 2.4rem; font-size: 0.92rem; }
+  .desc p + p { margin-top: 1.3rem; }
+  .placeholder { color: #8d867c; font-size: 0.84rem; }
+</style>
+</head>
+<body>
+
+<canvas id="ink"></canvas>
+
+<main>
+  <a class="back" href="index.html">← kana yamaguchi</a>
+
+  <h1>水書道</h1>
+  <p class="subtitle">Calligraphy on Water</p>
+
+  <p class="meta">2024 / 作品<br>
+  水面に書く、消えていく書</p>
+
+  <div class="desc">
+    <p>筆が水面に触れると、墨は一瞬だけ文字のかたちを覚えて、それからゆっくり、水のかたちに戻っていく。</p>
+    <p class="placeholder">(ここに作品の説明が入ります。写真や映像もここに。ポインターでなぞると、墨がにじみます)</p>
+  </div>
+</main>
+
+<script>
+// ============================================================
+// 水書道のページ:なぞった軌跡から墨が水ににじんでいく
+// ============================================================
+const canvas = document.getElementById('ink');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+// にじみ続ける墨の粒
+const drops = [];
+
+function addInk(x, y, big) {
+  if (drops.length > 260) drops.shift();
+  const R = big ? 26 + Math.random() * 34 : 7 + Math.random() * 9;
+  drops.push({
+    x, y,
+    r: 1.5,
+    R,                                  // 最終的ににじむ大きさ
+    a: big ? 0.085 : 0.055,             // 濃さ(薄墨)
+    vx: (Math.random() - 0.5) * 0.12,   // 水流でわずかに流される
+    vy: (Math.random() - 0.5) * 0.12,
+    born: performance.now(),
+    tendrils: big ? 3 + (Math.random() * 3 | 0) : 0,  // にじみの髭
+    seed: Math.random() * Math.PI * 2
+  });
+}
+
+// ---------- 入力:なぞると墨 ----------
+let lastX = null, lastY = null, moveAccum = 0;
+function pointerInk(x, y) {
+  if (lastX !== null) {
+    moveAccum += Math.hypot(x - lastX, y - lastY);
+    if (moveAccum > 26) {
+      moveAccum = 0;
+      addInk(x, y, Math.random() < 0.22);
+    }
+  }
+  lastX = x; lastY = y;
+}
+window.addEventListener('mousemove', e => pointerInk(e.clientX, e.clientY));
+window.addEventListener('touchmove', e => {
+  pointerInk(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+
+// 触っていないときも、ときどき一滴だけ落ちる
+setInterval(() => {
+  if (Math.random() < 0.5) addInk(Math.random() * W, Math.random() * H, true);
+}, 4200);
+
+// ---------- 描画 ----------
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  // 紙の地:ごく薄い繊維ムラ
+  ctx.fillStyle = '#edeae3';
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = `rgba(120, 110, 95, ${Math.random() * 0.03})`;
+    ctx.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1);
+  }
+}
+window.addEventListener('resize', resize);
+resize();
+
+function frame() {
+  const now = performance.now();
+
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i];
+    // ゆっくりにじむ(最初は速く、だんだん遅く)
+    d.r += (d.R - d.r) * 0.012;
+    d.x += d.vx;
+    d.y += d.vy;
+
+    // 淡い墨を重ねる:縁のほうが少し濃い(にじみの輪郭)
+    const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
+    const age = (now - d.born) / 1000;
+    const fade = Math.max(0, 1 - age / 26);        // 26秒かけて水に還る
+    g.addColorStop(0, `rgba(45, 42, 38, ${d.a * 0.16 * fade})`);
+    g.addColorStop(0.8, `rgba(45, 42, 38, ${d.a * 0.05 * fade})`);
+    g.addColorStop(0.94, `rgba(45, 42, 38, ${d.a * 0.14 * fade})`);
+    g.addColorStop(1, 'rgba(45, 42, 38, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // にじみの髭(繊維に沿って伸びる細い筋)
+    for (let t = 0; t < d.tendrils; t++) {
+      const ang = d.seed + t * (Math.PI * 2 / d.tendrils) + Math.sin(now / 3000 + t) * 0.1;
+      const len = d.r * (1.05 + 0.25 * Math.sin(d.seed * 7 + t * 3));
+      ctx.strokeStyle = `rgba(45, 42, 38, ${d.a * 0.10 * fade})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(d.x + Math.cos(ang) * d.r * 0.7, d.y + Math.sin(ang) * d.r * 0.7);
+      ctx.quadraticCurveTo(
+        d.x + Math.cos(ang + 0.15) * len * 0.9, d.y + Math.sin(ang + 0.15) * len * 0.9,
+        d.x + Math.cos(ang) * len * 1.15, d.y + Math.sin(ang) * len * 1.15
+      );
+      ctx.stroke();
+    }
+
+    if (age > 30) drops.splice(i, 1);
+  }
+
+  // 紙がゆっくり墨を吸って戻る(ごく薄く上塗り)
+  ctx.fillStyle = 'rgba(237, 234, 227, 0.012)';
+  ctx.fillRect(0, 0, W, H);
+
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+
+<script>
+// オーバーレイ(iframe)として開かれたときは、戻るリンクを隠す
+if (location.search.indexOf('embed') !== -1) {
+  const b = document.querySelector('.back');
+  if (b) b.style.display = 'none';
+}
+</script>
+</body>
+</html>

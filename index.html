@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>kana yamaguchi</title>
+<title>kana yamaguchi — 星と水のページ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -245,6 +245,44 @@
 
   footer small { color: var(--text-dim); font-size: 0.72rem; letter-spacing: 0.2em; }
 
+  /* ---------- 作品オーバーレイ ---------- */
+  .work[data-page] { cursor: pointer; }
+  .pubs li[data-page] { cursor: pointer; transition: border-color 0.3s; }
+  .pubs li[data-page]:hover { border-left-color: var(--text); }
+  #workModal {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+    background: rgba(5, 10, 22, 0.55);
+  }
+  #workModal.open { opacity: 1; pointer-events: auto; }
+  #workModal iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #0d1526;
+  }
+  #workClose {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.2rem;
+    z-index: 61;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(10, 15, 30, 0.4);
+    color: #fff;
+    font-size: 1.05rem;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    line-height: 1;
+  }
+  #workClose:hover { background: rgba(30, 45, 80, 0.55); }
+
   /* ふわっと表示 */
   .fade {
     opacity: 0;
@@ -270,44 +308,44 @@
   <section class="fade">
     <h2 class="sec-title">About</h2>
     <p>山口 果那 / Kana Yamaguchi</p>
-    <p>大阪府出身。筑波大学 人間総合科学学術院 情報学学位プログラム 博士後期課程。<br>
+    <p>筑波大学 人間総合科学学術院 情報学学位プログラム 博士後期課程。<br>
     Doctoral Program in Informatics, Graduate School of Comprehensive Human Sciences, University of Tsukuba.</p>
-    <p>雨が傘を叩く音、水のふるまい、空間と音の関係に耳をすませながら、研究と制作をしています。</p>
+    <p>雨が傘を叩く音、水のふるまい、空間と音の関係に耳をすませながら、研究と作品制作をしています。キーワードは「空間」「音」「傘」。</p>
     <p><a class="contact-line" href="https://researchmap.jp/kana.yamaguchi" target="_blank" rel="noopener">researchmap</a></p>
   </section>
 
   <section class="fade">
     <h2 class="sec-title">Works</h2>
     <div class="works">
-      <article class="work">
+      <article class="work" data-page="work-sky.html">
         <div class="work-head">
           <h3>空とのあいだ<span class="work-en">Between Sky</span></h3>
           <span class="work-year">2025</span>
         </div>
-        <p>w/佃優河・落合陽一</p>
+        <p>佃優河・落合陽一との共作</p>
         <p class="work-award">Asia Digital Art Award 2025 入賞</p>
       </article>
-      <article class="work">
+      <article class="work" data-page="work-onomatopoeia.html">
         <div class="work-head">
-          <h3>オノマトペの庭<span class="work-en">Onomatopoeia Garden</span></h3>
+          <h3>オノマトペがうまれるところ<span class="work-en">Onomatopoeia Coming into Being</span></h3>
           <span class="work-year">2025</span>
         </div>
-        <p>w/岡村美紀</p>
+        <p>岡村美紀との共作</p>
         <p class="work-award">愛知県児童総合センター 汗かくメディア賞</p>
       </article>
-      <article class="work">
+      <article class="work" data-page="work-meguru.html">
         <div class="work-head">
           <h3>溢れる-めぐる-満ちる<span class="work-en">Spill — Cycle — Fill</span></h3>
           <span class="work-year">2024</span>
         </div>
-        <p>部屋を水が巡るサウンドインスタレーション。筑波大学現代芸術展「片隅の流れ」にて展示。</p>
+        <p>水の流れのサウンドインスタレーション</p>
       </article>
-      <article class="work">
+      <article class="work" data-page="work-ink.html">
         <div class="work-head">
           <h3>水書道<span class="work-en">Calligraphy on Water</span></h3>
           <span class="work-year">2024</span>
         </div>
-        <p>水面に文字を書くと、文字が溶けてゆきます。授業の課題でフラクタルを使った制作として発表。</p>
+        <p>水面に書く書道</p>
       </article>
     </div>
   </section>
@@ -315,7 +353,7 @@
   <section class="fade">
     <h2 class="sec-title">Research</h2>
     <ul class="pubs">
-      <li>
+      <li data-page="work-rain.html">
         <span class="pub-title">Drawing Space with Rain: The Umbrella as a Flow Interface</span>
         <span class="pub-meta">Kana Yamaguchi, Yuga Tsukuda, Yoichi Ochiai — Proc. of NIME (New Interfaces for Musical Expression), 2025</span>
       </li>
@@ -334,12 +372,17 @@
   <section class="fade">
     <h2 class="sec-title">Contact</h2>
     <div class="contact-links">
-      <a class="contact-line" href="mailto:kanank0730@gmail.com">Email</a>
+      <a class="contact-line" href="mailto:kana.yamaguchi@digitalnature.slis.tsukuba.ac.jp">Email</a>
       <!-- TODO: Instagramのアカウント名に差し替え -->
-      <a class="contact-line" href="https://www.instagram.com/yama__kana" target="_blank" rel="noopener">Instagram</a>
+      <a class="contact-line" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a>
     </div>
   </section>
 </main>
+
+<div id="workModal" aria-hidden="true">
+  <iframe id="workFrame" title="作品ページ"></iframe>
+  <button id="workClose" aria-label="閉じる">✕</button>
+</div>
 
 <footer>
   <div class="sea" aria-hidden="true">
@@ -359,7 +402,7 @@
       </svg>
     </div>
   </div>
-  <small>© 2026 kana yamaguchi</small>
+  <small>© 2026 kana — stars &amp; water</small>
 </footer>
 
 <script>
@@ -430,10 +473,13 @@ vec3 starField(vec2 pxPos, float blurSigma, float amp) {
     float halo = exp(-r2 / (2.0 * sigma * sigma * 12.0)) * 0.04;
     float I = (mag * 2.4 + 0.005) * (core + halo) * amp * tw;
 
+    // 光条は先端ほど細く・淡く(針のようなテーパー)
     float gate = smoothstep(0.996, 0.999, b);
     float sw = 2.0 + blurSigma * blurSigma;
-    float s1 = exp(-abs(d.x) * 0.30) * exp(-d.y * d.y / sw);
-    float s2 = exp(-abs(d.y) * 0.30) * exp(-d.x * d.x / sw);
+    float w1 = sw / (1.0 + abs(d.x) * 0.10);
+    float w2 = sw / (1.0 + abs(d.y) * 0.10);
+    float s1 = exp(-abs(d.x) * 0.22) * exp(-d.y * d.y / w1);
+    float s2 = exp(-abs(d.y) * 0.22) * exp(-d.x * d.x / w2);
     I += gate * mag * (s1 + s2) * 0.15 * amp * tw;
 
     acc += starColor(hash1(id + 3.7)) * I;
@@ -632,6 +678,32 @@ function starTint(bv) {
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
 
+// 光条:中心は太く明るく、先端に向かって細く淡く消える「針」
+function drawSpike(x, y, len, w, angle, cr, cg, cb, a) {
+  sc.save();
+  sc.translate(x, y);
+  sc.rotate(angle);
+  const g = sc.createLinearGradient(0, 0, 0, -len);
+  g.addColorStop(0, `rgba(255,255,255,${a * 0.65})`);
+  g.addColorStop(0.22, `rgba(${cr},${cg},${cb},${a * 0.32})`);
+  g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+  sc.fillStyle = g;
+  sc.beginPath();
+  sc.moveTo(-w, 0);
+  sc.quadraticCurveTo(-w * 0.22, -len * 0.34, 0, -len);
+  sc.quadraticCurveTo(w * 0.22, -len * 0.34, w, 0);
+  sc.closePath();
+  sc.fill();
+  sc.restore();
+}
+function drawSpikes(x, y, R, cr, cg, cb, a) {
+  const L = R * 3.6;
+  for (let k = 0; k < 4; k++) {
+    // 縦の腕をやや長く、横をやや短く(レンズの光条っぽく)
+    drawSpike(x, y, L * (k % 2 === 0 ? 1 : 0.78), 1.8, k * Math.PI / 2, cr, cg, cb, a);
+  }
+}
+
 // その瞬間の恒星時から、各星の高度・方位を求めて描く
 function drawRealStars(w, h, globalAlpha, time) {
   const now = new Date();
@@ -676,14 +748,8 @@ function drawRealStars(w, h, globalAlpha, time) {
     sc.fillStyle = g;
     sc.beginPath(); sc.arc(x, y, R, 0, Math.PI * 2); sc.fill();
 
-    // とても明るい星には十字の光条
-    if (mag < 0.9) {
-      const L = R * 2.6;
-      sc.strokeStyle = `rgba(${cr},${cg},${cb},${a * 0.35})`;
-      sc.lineWidth = 1;
-      sc.beginPath(); sc.moveTo(x - L, y); sc.lineTo(x + L, y); sc.stroke();
-      sc.beginPath(); sc.moveTo(x, y - L); sc.lineTo(x, y + L); sc.stroke();
-    }
+    // とても明るい星:先端へ細く消えていく光条
+    if (mag < 0.9) drawSpikes(x, y, R, cr, cg, cb, a);
   }
 }
 
@@ -993,15 +1059,18 @@ window.addEventListener('scroll', () => {
 
 // ---------- リサイズ & ループ ----------
 function resize() {
+  // 画面サイズが一瞬0になる環境へのガード
+  const iw = Math.max(1, window.innerWidth);
+  const ih = Math.max(1, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = window.innerWidth * dpr;
-  canvas.height = window.innerHeight * dpr;
-  sceneCv.width = window.innerWidth;
-  sceneCv.height = window.innerHeight;
+  canvas.width = iw * dpr;
+  canvas.height = ih * dpr;
+  sceneCv.width = iw;
+  sceneCv.height = ih;
   blurCv.width = sceneCv.width;
   blurCv.height = sceneCv.height;
-  wetCv.width = Math.floor(window.innerWidth * 0.6);
-  wetCv.height = Math.floor(window.innerHeight * 0.6);
+  wetCv.width = Math.max(1, Math.floor(iw * 0.6));
+  wetCv.height = Math.max(1, Math.floor(ih * 0.6));
   buildScene(sceneCv.width, sceneCv.height);
   paintWet();
   gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1040,6 +1109,26 @@ function frame() {
   requestAnimationFrame(frame);
 }
 frame();
+
+// ---------- 作品オーバーレイ(✕で閉じる) ----------
+const workModal = document.getElementById('workModal');
+const workFrame = document.getElementById('workFrame');
+const workClose = document.getElementById('workClose');
+
+document.querySelectorAll('.work[data-page], .pubs li[data-page]').forEach(el => {
+  el.addEventListener('click', () => {
+    workFrame.src = el.dataset.page + '?embed=1';
+    workModal.classList.add('open');
+    workModal.setAttribute('aria-hidden', 'false');
+  });
+});
+function closeWork() {
+  workModal.classList.remove('open');
+  workModal.setAttribute('aria-hidden', 'true');
+  setTimeout(() => { workFrame.src = 'about:blank'; }, 400);
+}
+workClose.addEventListener('click', closeWork);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeWork(); });
 
 // ---------- スクロールでふわっと ----------
 const io = new IntersectionObserver(entries => {

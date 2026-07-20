@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>雨の流れを聴く傘 — kana yamaguchi</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&family=Klee+One:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --star: #f5f1e6;
+    --accent: #8fc1e3;
+    --text: #dce6f0;
+    --text-dim: #8fa3bb;
+    --card-line: rgba(143, 193, 227, 0.18);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Klee One', cursive;
+    color: var(--text);
+    background: #0d1526;
+    line-height: 2.0;
+    overflow-x: hidden;
+  }
+
+  /* 雨の夜の窓(背景) */
+  .sky {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: linear-gradient(180deg, #0a0f1e 0%, #101b33 45%, #0e1a2b 70%, #0b1420 100%);
+  }
+  canvas#fog {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+
+  /* コンテンツ */
+  main {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16vh 1.6rem 6rem;
+    position: relative;
+    z-index: 1;
+    pointer-events: none;         /* 文字の後ろの窓もなぞれる */
+  }
+  main a { pointer-events: auto; }
+
+  .back {
+    display: inline-block;
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-decoration: none;
+    margin-bottom: 4.5rem;
+    border-bottom: 1px solid var(--card-line);
+    padding-bottom: 2px;
+  }
+
+  h1 {
+    font-family: 'Zen Old Mincho', serif;
+    font-weight: 500;
+    font-size: clamp(1.6rem, 5vw, 2.3rem);
+    letter-spacing: 0.18em;
+    color: var(--star);
+    text-shadow: 0 0 20px rgba(143, 193, 227, 0.3);
+  }
+  .subtitle {
+    margin-top: 0.8rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.16em;
+    color: var(--text-dim);
+  }
+  .meta {
+    margin-top: 2.8rem;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+  }
+  .desc {
+    margin-top: 2.4rem;
+    font-size: 0.92rem;
+  }
+  .desc p + p { margin-top: 1.3rem; }
+  .placeholder { color: var(--text-dim); font-size: 0.84rem; }
+
+  .pub {
+    margin-top: 3.4rem;
+    border-left: 2px solid var(--card-line);
+    padding-left: 1.1rem;
+  }
+  .pub .t { font-size: 0.88rem; color: var(--text); }
+  .pub .m { font-size: 0.76rem; color: var(--text-dim); margin-top: 0.3rem; }
+</style>
+</head>
+<body>
+
+<div class="sky"></div>
+<canvas id="fog"></canvas>
+
+<main>
+  <a class="back" href="index.html">← kana yamaguchi</a>
+
+  <h1>雨の流れを聴く傘</h1>
+  <p class="subtitle">The Umbrella as a Flow Interface</p>
+
+  <p class="meta">2022 –  / 研究・作品シリーズ<br>
+  空間・音・傘をめぐる、雨とのデュエット</p>
+
+  <div class="desc">
+    <p>雨の日、傘の内側はちいさな音楽室になる。素材によって、張りによって、雨粒の速さによって、傘はぜんぶ違う音で鳴る。</p>
+    <p class="placeholder">(ここに作品・研究の説明が入ります。写真や映像もここに。一緒に書きましょう)</p>
+  </div>
+
+  <div class="pub">
+    <p class="t">Drawing Space with Rain: The Umbrella as a Flow Interface</p>
+    <p class="m">Kana Yamaguchi, Yuga Tsukuda, Yoichi Ochiai — Proc. of NIME 2025</p>
+  </div>
+  <div class="pub" style="margin-top:1.2rem">
+    <p class="t">Impression of the sound of rain hitting umbrellas</p>
+    <p class="m">Kana Yamaguchi et al. — Proc. of the 24th International Congress on Acoustics, 2022</p>
+  </div>
+</main>
+
+<script>
+// ============================================================
+// 雨のページ:誰も拭いていないのに、雨粒が勝手に窓を流れていく
+//   (トップの結露と同じ水のエンジン。なぞって拭くこともできる)
+// ============================================================
+const fog = document.getElementById('fog');
+const fctx = fog.getContext('2d');
+let fw, fh;
+
+function fogColor(alpha) { return `rgba(150, 170, 195, ${alpha})`; }
+
+function paintFog() {
+  fctx.globalCompositeOperation = 'source-over';
+  fctx.clearRect(0, 0, fw, fh);
+  const vg = fctx.createLinearGradient(0, 0, 0, fh);
+  vg.addColorStop(0, fogColor(0.34));
+  vg.addColorStop(0.5, fogColor(0.46));
+  vg.addColorStop(1, fogColor(0.6));
+  fctx.fillStyle = vg;
+  fctx.fillRect(0, 0, fw, fh);
+  for (let i = 0; i < 40; i++) {
+    const x = Math.random() * fw, y = Math.random() * fh, r = 30 + Math.random() * 80;
+    const rg = fctx.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, fogColor(0.08));
+    rg.addColorStop(1, fogColor(0));
+    fctx.fillStyle = rg;
+    fctx.beginPath(); fctx.arc(x, y, r, 0, Math.PI * 2); fctx.fill();
+  }
+}
+
+function clearFogCircle(x, y, r, strength) {
+  fctx.globalCompositeOperation = 'destination-out';
+  const g = fctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(0,0,0,${strength})`);
+  g.addColorStop(0.75, `rgba(0,0,0,${strength * 0.7})`);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  fctx.fillStyle = g;
+  fctx.beginPath(); fctx.arc(x, y, r, 0, Math.PI * 2); fctx.fill();
+  fctx.globalCompositeOperation = 'source-over';
+}
+
+// ---------- 雨粒の流れ(自動発生) ----------
+const falling = [];
+let rainTimer = 40;
+
+function spawnRain() {
+  const swift = Math.random() < 0.35;
+  const sy = Math.random() * fh * 0.35;   // 上の方から
+  falling.push({
+    x: Math.random() * fw,
+    y: sy,
+    startY: sy,
+    r: 4 + Math.random() * 4.5,
+    vy: 0,
+    age: 0,
+    swift,
+    wob: Math.random() * Math.PI * 2
+  });
+}
+
+function updateRain() {
+  rainTimer--;
+  if (rainTimer <= 0 && falling.length < 8) {
+    spawnRain();
+    rainTimer = 90 + Math.random() * 240;  // 1.5〜5.5秒に1粒
+  }
+
+  for (let i = falling.length - 1; i >= 0; i--) {
+    const d = falling[i];
+    d.age++;
+    const ramp = Math.min(1, d.age / (d.swift ? 25 : 45));
+    const accel = d.swift ? 0.02 + 0.10 * ramp : 0.006 + 0.05 * ramp;
+    const maxV = d.swift ? 5.2 + d.r * 0.1 : 2.2 + d.r * 0.12;
+    d.vy = Math.min(d.vy + accel + Math.random() * 0.02 * ramp, maxV);
+    d.wob += 0.15;
+    const wobAmp = d.swift ? 0.15 : 0.5;
+    const prevX = d.x, prevY = d.y;
+    d.x += Math.sin(d.wob) * wobAmp * ramp + (Math.random() - 0.5) * 0.6 * wobAmp * ramp;
+    d.y += d.vy;
+    d.r -= 0.008 + d.vy * 0.0025;
+
+    const widthF = d.swift ? 0.8 : 1;
+    const moved = Math.hypot(d.x - prevX, d.y - prevY);
+    const steps = Math.max(1, Math.ceil(moved / 1.8));
+    for (let k = 1; k <= steps; k++) {
+      const ix = prevX + (d.x - prevX) * k / steps;
+      const iy = prevY + (d.y - prevY) * k / steps;
+      const idist = Math.max(0, iy - d.startY);
+      const iu = Math.min(1, idist / 160);
+      const curve = 0.02 + 0.6 * Math.pow(iu * iu * (3 - 2 * iu), 1.5);
+      const iStrength = Math.min(0.45, curve * (moved / steps) / (d.r * 1.2));
+      clearFogCircle(ix, iy, (d.r + 2) * (0.7 + 0.3 * iu) * widthF, iStrength);
+    }
+
+    if (d.y > fh + 16 || d.r <= 2.2) falling.splice(i, 1);
+  }
+
+  // ゆっくり再結露
+  fctx.fillStyle = fogColor(0.0045);
+  fctx.fillRect(0, 0, fw, fh);
+}
+
+// ---------- なぞって拭くのもできる ----------
+function wipe(x, y) {
+  clearFogCircle(x, y, 40, 0.45);
+}
+window.addEventListener('mousemove', e => wipe(e.clientX, e.clientY));
+window.addEventListener('touchmove', e => {
+  wipe(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+
+// ---------- ループ ----------
+function resize() {
+  fw = fog.width = window.innerWidth;
+  fh = fog.height = window.innerHeight;
+  paintFog();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function frame() {
+  updateRain();
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+
+<script>
+// オーバーレイ(iframe)として開かれたときは、戻るリンクを隠す
+if (location.search.indexOf('embed') !== -1) {
+  const b = document.querySelector('.back');
+  if (b) b.style.display = 'none';
+}
+</script>
+</body>
+</html>

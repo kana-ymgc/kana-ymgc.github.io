@@ -779,14 +779,43 @@
 
     if (s.n >= WET_LIMIT && falling.length < MAX_STREAMS) {
       s.n = 24; // 少し残してリセット
+      const sx = s.x + (Math.random() - 0.5) * 10;
+      // 始点:'edge'=拭き跡のふちから / 'spot'=なぞった場所から / 'both'=半々
+      const ORIGIN_MODE = 'both';
+      const useEdge = ORIGIN_MODE === 'edge' ||
+                      (ORIGIN_MODE === 'both' && Math.random() < 0.5);
+      const sy = useEdge ? findFogEdgeY(sx, s.y) : s.y + 8;
+      const swift = Math.random() < 0.3;  // 3割は「すぅーっ」と速い子
       falling.push({
-        x: s.x + (Math.random() - 0.5) * 10,
-        y: s.y + 20,
+        x: sx,
+        y: sy,
+        startY: sy,                // 始点からの距離で濃さを決める
         r: 6.5 + Math.random() * 3.5,
-        vy: 0.3,
+        vy: 0,
+        age: 0,
+        phase: 'bulge',            // まず水が集まる「予兆」から
+        bulgeAge: 0,
+        bulgeDur: swift ? 38 : 70, // せっかちな子は予兆も短い
+        swift,
         wob: Math.random() * Math.PI * 2
       });
     }
+  }
+
+  // 曇りマップを下にたどって、「濃く透けて見えているエリア」が終わる
+  // 境界(ふち)を探す。半透明のにじみ帯は透けエリアに含めない
+  function findFogEdgeY(x, yStart) {
+    const px = Math.max(0, Math.min(fw - 1, Math.round(x)));
+    const y0 = Math.max(0, Math.round(yStart));
+    const len = Math.min(160, fh - y0);
+    if (len <= 0) return yStart;
+    const data = fctx.getImageData(px, y0, 1, len).data;
+    for (let i = 0; i < len - 1; i++) {
+      // 曇りアルファが70を超えたら「濃い透け」はそこで終わり
+      // (1pxのノイズに騙されないよう、次のpxも確認)
+      if (data[i * 4 + 3] > 70 && data[(i + 1) * 4 + 3] > 70) return y0 + i;
+    }
+    return y0 + 20;
   }
 
   function clearFogCircle(x, y, r, strength) {
@@ -801,17 +830,77 @@
   }
 
   function updateDrops() {
-    // 揺れながら加速して、曇りを拭き取った筋だけを残していく
     for (let i = falling.length - 1; i >= 0; i--) {
       const d = falling[i];
-      d.vy = Math.min(d.vy + 0.05 + Math.random() * 0.03, 2.4 + d.r * 0.12);
+
+      // --- 予兆:輪郭のない大きな「にじみ」が、拭き跡から染み出す ---
+      if (d.phase === 'bulge') {
+        d.bulgeAge++;
+        const t = Math.min(1, d.bulgeAge / d.bulgeDur);
+        const s = 0.003 + 0.008 * t;
+        // ふちに水が集まる:ふちの線に沿って横長に、ほんの少し(3px)だけ
+        // 下へ厚くなる。ふちから離れた場所には何も出ない
+        for (let k = -1; k <= 1; k++) {
+          clearFogCircle(
+            d.x + k * d.r * 0.55,
+            d.y + t * 3,
+            d.r * (0.45 + 0.25 * t),
+            s * (k === 0 ? 1 : 0.7)
+          );
+        }
+        // 予兆でどれだけ透けたかを覚えておく(流れの根元がここから連続する)
+        d.bulgeTotal = 1 - (1 - (d.bulgeTotal || 0)) * (1 - s);
+        if (t >= 1) {
+          d.phase = 'run';
+          d.y += 3;
+          d.vy = 0.05;
+        }
+        continue;
+      }
+
+      // --- 流れ:じわっと動き出し、揺れながら加速 ---
+      // (swiftの子は強く加速してまっすぐ「すぅーっ」)
+      d.age++;
+      const ramp = Math.min(1, d.age / (d.swift ? 25 : 45));
+      const accel = d.swift ? 0.02 + 0.10 * ramp : 0.006 + 0.05 * ramp;
+      const maxV = d.swift ? 5.8 + d.r * 0.1 : 2.4 + d.r * 0.12;
+      d.vy = Math.min(d.vy + accel + Math.random() * 0.02 * ramp, maxV);
       d.wob += 0.15;
-      d.x += Math.sin(d.wob) * 0.5 + (Math.random() - 0.5) * 0.8;
+      const wobAmp = d.swift ? 0.15 : 0.5;
+      const prevX = d.x, prevY = d.y;
+      d.x += Math.sin(d.wob) * wobAmp * ramp + (Math.random() - 0.5) * 0.6 * wobAmp * ramp;
       d.y += d.vy;
       // 水を置いていくので少しずつ細くなる
       d.r -= 0.010 + d.vy * 0.003;
 
-      clearFogCircle(d.x, d.y, d.r + 2, 0.75);
+      // 濃さは「始点からの距離」のグラデーション(220pxかけて・序盤ほど緩やか)。
+      // さらに、拭く量を移動量に比例させる=ゆっくりな頭が同じ場所を
+      // 何十回もなぞって濃くなる「重ね拭き」を起こさない
+      const dist = Math.max(0, d.y - d.startY);
+      const u = Math.min(1, dist / 220);
+      const totalTarget = 0.03 + 0.82 * Math.pow(u * u * (3 - 2 * u), 1.6); // 白からじわじわ
+      const widthF = d.swift ? 0.8 : 1;  // 速い子の筋はやや細い
+      // 速いと1フレームの移動が円の間隔を超えて点線になるので、
+      // 前の位置から今の位置まで小刻みに補間しながら拭く
+      const moved = Math.hypot(d.x - prevX, d.y - prevY);
+      const steps = Math.max(1, Math.ceil(moved / 1.8));
+      const bulgeT = d.bulgeTotal || 0;
+      for (let k = 1; k <= steps; k++) {
+        const ix = prevX + (d.x - prevX) * k / steps;
+        const iy = prevY + (d.y - prevY) * k / steps;
+        const idist = Math.max(0, iy - d.startY);
+        const iu = Math.min(1, idist / 220);
+        // 距離グラデーションと「予兆の名残」のうち濃い方を採用
+        // → 根元は予兆と同じ濃さから始まり、離れるほど名残が薄れて
+        //   ふつうの距離グラデーションへなめらかに引き継ぐ
+        const curve = 0.03 + 0.82 * Math.pow(iu * iu * (3 - 2 * iu), 1.6);
+        const memory = bulgeT * Math.exp(-idist / 90);
+        const iTarget = Math.max(curve, memory);
+        // 太さも予兆(ふちのふくらみ)の太さから連続して絞られる
+        const irF = Math.max(0.7 + 0.3 * iu, 0.95 * Math.exp(-idist / 60));
+        const iStrength = Math.min(0.5, iTarget * (moved / steps) / (d.r * 1.2));
+        clearFogCircle(ix, iy, (d.r + 2) * irF * widthF, iStrength);
+      }
 
       if (d.y > fh + 16 || d.r <= 2.5) falling.splice(i, 1);
     }

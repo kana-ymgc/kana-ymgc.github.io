@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>溢れる-めぐる-満ちる — kana yamaguchi</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&family=Klee+One:wght@400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Klee One', cursive;
+    color: #d9cdb4;
+    background: #16110b;
+    min-height: 100vh;
+    line-height: 2.1;
+    overflow-x: hidden;
+  }
+
+  /* ==================== 借景の部屋 ==================== */
+  .room {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      /* 差し込む光のすじ */
+      linear-gradient(112deg, transparent 30%, rgba(240, 230, 190, 0.05) 38%, transparent 46%),
+      linear-gradient(180deg, #1b1510 0%, #16110b 55%, #100c07 100%);
+  }
+
+  /* 建具一式(中央) */
+  .frame {
+    position: absolute;
+    left: 50%;
+    top: 7vh;
+    transform: translateX(-50%);
+    width: min(92vw, 880px);
+  }
+
+  /* 欄間:彫刻の影絵ごしに、あたたかい光 */
+  .ranma {
+    height: 64px;
+    border: 6px solid #241a10;
+    border-bottom-width: 10px;
+    background: linear-gradient(180deg, #d9c791, #cdb87f);
+    overflow: hidden;
+  }
+  .ranma svg { width: 100%; height: 100%; display: block; }
+
+  /* 中段:障子|庭|障子 */
+  .mid {
+    display: flex;
+    height: 52vh;
+    border: 6px solid #241a10;
+    border-top: none;
+  }
+  .shoji {
+    flex: 1;
+    background-color: #c9bfa8;
+    background-image:
+      linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.32)),
+      repeating-linear-gradient(0deg, rgba(40, 28, 18, 0.85) 0 3px, transparent 3px 34px),
+      repeating-linear-gradient(90deg, rgba(40, 28, 18, 0.85) 0 3px, transparent 3px 34px);
+    border-left: 8px solid #2b1f13;
+    border-right: 8px solid #2b1f13;
+  }
+
+  /* 庭:借りてきた景色 */
+  .view {
+    width: 44%;
+    flex-shrink: 0;
+    position: relative;
+    background:
+      radial-gradient(ellipse 70% 36% at 50% 96%, rgba(255, 252, 235, 0.85), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 22% 22%, rgba(150, 190, 105, 0.75), transparent 75%),
+      radial-gradient(ellipse 50% 36% at 80% 28%, rgba(125, 170, 90, 0.7), transparent 75%),
+      linear-gradient(180deg, #edf5cf 0%, #d3e6a8 34%, #abcc82 62%, #cfe0a8 84%, #e8eec2 100%);
+    overflow: hidden;
+  }
+  .view svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* 庭の光と葉のゆらぎ(ごくかすかに呼吸) */
+  .view .glow {
+    position: absolute;
+    inset: -15%;
+    background: radial-gradient(ellipse 55% 45% at 50% 40%, rgba(255, 253, 235, 0.5), transparent 72%);
+    animation: breathe 10s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    from { opacity: 0.5; }
+    to   { opacity: 1; }
+  }
+
+  /* 下枠と、影の畳 */
+  .sill { height: 14px; background: #241a10; }
+  .floor {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 20vh;
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 6px),
+      linear-gradient(180deg, #4a4128 0%, #37301d 40%, #201b10 100%);
+  }
+
+  /* ==================== コンテンツ ==================== */
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: calc(7vh + 64px + 52vh + 9vh) 1.8rem 5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .back {
+    position: fixed;
+    top: 2.4vh;
+    left: 4vw;
+    z-index: 5;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: #8a7a5f;
+    text-decoration: none;
+  }
+
+  h1 {
+    font-family: 'Zen Old Mincho', serif;
+    font-weight: 500;
+    font-size: clamp(1.4rem, 4.2vw, 2rem);
+    letter-spacing: 0.2em;
+    color: #ecdfc2;
+  }
+  .subtitle {
+    margin-top: 0.6rem;
+    font-size: 0.82rem;
+    letter-spacing: 0.16em;
+    color: #9b8d74;
+  }
+  .meta {
+    margin-top: 2rem;
+    font-size: 0.8rem;
+    color: #9b8d74;
+    letter-spacing: 0.06em;
+  }
+  .desc { margin-top: 2.2rem; font-size: 0.94rem; color: #d9cdb4; }
+  .desc p + p { margin-top: 0.4rem; }
+  .desc .invite { margin-top: 1.8rem; }
+  .placeholder { color: #9b8d74; font-size: 0.84rem; margin-top: 1.8rem; }
+</style>
+</head>
+<body>
+
+<div class="room">
+  <div class="frame">
+    <div class="ranma">
+      <!-- 波と松の彫刻(影絵) -->
+      <svg viewBox="0 0 880 52" preserveAspectRatio="none">
+        <path d="M0,34 C60,22 110,40 170,30 C230,20 270,42 330,32 C390,22 440,44 500,32 C560,20 610,42 670,32 C730,22 780,40 880,28 L880,40 C790,50 730,32 670,42 C610,52 560,30 500,42 C440,54 390,32 330,42 C270,52 230,30 170,40 C110,50 60,32 0,44 Z"
+              fill="#241a10"/>
+        <ellipse cx="120" cy="18" rx="34" ry="9" fill="#241a10"/>
+        <ellipse cx="96" cy="24" rx="18" ry="6" fill="#241a10"/>
+        <ellipse cx="430" cy="14" rx="40" ry="10" fill="#241a10"/>
+        <ellipse cx="400" cy="22" rx="20" ry="6" fill="#241a10"/>
+        <ellipse cx="740" cy="16" rx="36" ry="9" fill="#241a10"/>
+        <rect x="0" y="0" width="880" height="4" fill="#241a10"/>
+        <rect x="0" y="48" width="880" height="4" fill="#241a10"/>
+      </svg>
+    </div>
+    <div class="mid">
+      <div class="shoji"></div>
+      <div class="view">
+        <div class="glow"></div>
+        <!-- 庭の木(切り絵風・コードで生やす) -->
+        <svg id="treeSvg" viewBox="0 0 400 560" preserveAspectRatio="xMidYMax meet"></svg>
+      </div>
+      <div class="shoji"></div>
+    </div>
+    <div class="sill"></div>
+  </div>
+  <div class="floor"></div>
+</div>
+
+<a class="back" href="index.html">← kana yamaguchi</a>
+
+<main>
+  <h1>溢れる-めぐる-満ちる</h1>
+  <p class="subtitle">Spill — Cycle — Fill</p>
+
+  <p class="meta">2024 / サウンドインスタレーション / 場所:矢中邸</p>
+
+  <div class="desc">
+    <p>矢中邸をめぐる水。</p>
+    <p>水が湧き、川が流れ、池が佇む。</p>
+    <p>空気中の水も、家中をめぐる、めぐる。</p>
+    <p class="invite">畳にごろんと寝転んで、その水脈に耳を傾けてください。</p>
+    <p class="placeholder" style="margin-top:2.4rem">音は、掘りごたつの中に仕込んだスピーカーから。<br>床の下を、ほんとうに水が流れているように。</p>
+    <p class="placeholder">(ここに展示の写真や音の記録が入ります)</p>
+  </div>
+</main>
+
+<script>
+// ============================================================
+// 切り絵風の木(モチモチの木のイメージ):
+//   節ごとにうねりながら、四方八方へ大きく枝を広げる
+// ============================================================
+const svgNS = 'http://www.w3.org/2000/svg';
+const treeSvg = document.getElementById('treeSvg');
+
+// 毎回同じ木が生えるように、種を固定した乱数
+let seed = 20240730;
+function rnd() {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+}
+
+function stroke(d, w) {
+  const p = document.createElementNS(svgNS, 'path');
+  p.setAttribute('d', d);
+  p.setAttribute('stroke', '#241a10');
+  p.setAttribute('stroke-width', w);
+  p.setAttribute('fill', 'none');
+  p.setAttribute('stroke-linecap', 'round');
+  treeSvg.appendChild(p);
+}
+
+function dot(x, y, r) {
+  const c = document.createElementNS(svgNS, 'circle');
+  c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r);
+  c.setAttribute('fill', 'rgba(255, 250, 220, 0.9)');
+  treeSvg.appendChild(c);
+}
+
+function branch(x, y, ang, len, w, depth) {
+  // 切り絵らしく、一節ごとにぐねっと曲がる
+  const bend = (rnd() - 0.5) * 0.9;
+  const midA = ang + bend * 0.5;
+  const mx = x + Math.cos(midA) * len * 0.55;
+  const my = y + Math.sin(midA) * len * 0.55;
+  const endA = ang + bend;
+  const ex = mx + Math.cos(endA) * len * 0.45;
+  const ey = my + Math.sin(endA) * len * 0.45;
+  stroke(`M${x.toFixed(1)},${y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`, w.toFixed(1));
+
+  if (depth <= 0 || w < 3.2) {
+    if (rnd() < 0.75) dot(ex, ey, 2.6 + rnd() * 2.2);  // 枝先に、光の実
+    return;
+  }
+  // 上に伸びすぎないよう、横へ横へ広げる
+  const n = rnd() < 0.22 ? 3 : 2;
+  for (let i = 0; i < n; i++) {
+    const spread = (i - (n - 1) / 2) * (0.55 + rnd() * 0.5) + (rnd() - 0.5) * 0.35;
+    let a = endA + spread;
+    // 真下向きは避ける
+    if (Math.sin(a) > 0.55) a = endA - spread * 0.6;
+    branch(ex, ey, a, len * (0.66 + rnd() * 0.16), w * 0.68, depth - 1);
+  }
+}
+
+// 幹:根元から一節、そこから大きく三方へ
+branch(200, 560, -Math.PI / 2, 105, 30, 0 ? 0 : 1);
+(function grow() {
+  // 幹の上から三又
+  const baseX = 200, baseY = 455;
+  branch(baseX, baseY, -Math.PI / 2 - 0.75, 108, 20, 4);
+  branch(baseX, baseY, -Math.PI / 2 + 0.05, 118, 22, 4);
+  branch(baseX, baseY, -Math.PI / 2 + 0.8, 102, 19, 4);
+})();
+</script>
+
+<script>
+// オーバーレイ(iframe)として開かれたときは、戻るリンクを隠す
+if (location.search.indexOf('embed') !== -1) {
+  const b = document.querySelector('.back');
+  if (b) b.style.display = 'none';
+}
+</script>
+</body>
+</html>
