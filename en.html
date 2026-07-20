@@ -192,6 +192,24 @@
 
   /* ---------- Research ---------- */
   .pubs { list-style: none; display: grid; gap: 1.4rem; }
+  .awards { list-style: none; display: grid; gap: 0.9rem; }
+  .awards li { font-size: 0.9rem; color: var(--text); letter-spacing: 0.04em; }
+  .award-year {
+    display: inline-block;
+    width: 3.6rem;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    font-family: 'Zen Old Mincho', serif;
+    letter-spacing: 0.08em;
+  }
+  .award-work {
+    display: block;
+    margin-left: 3.6rem;
+    margin-top: 0.2rem;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+  }
   .pubs li { border-left: 2px solid var(--card-line); padding-left: 1.1rem; }
   .pub-title { display: block; font-size: 0.92rem; color: var(--text); line-height: 1.7; }
   .pub-meta {
@@ -360,7 +378,17 @@
         <span class="pub-meta">Kana Yamaguchi, Kosaku Namikawa, Yoshiki Nagatani, Yoichi Ochiai — Proc. of the 24th International Congress on Acoustics, 2022</span>
       </li>
     </ul>
-    <p class="placeholder" style="margin-top:1.6rem">Awards: Honorable Mention, Asia Digital Art Award (2025) / Sweat Media Award (2025) / Meikei-kai Award, University of Tsukuba (2025)</p>
+  </section>
+
+  <section class="fade">
+    <h2 class="sec-title">Awards</h2>
+    <ul class="awards">
+      <li><span class="award-year">2025</span>Honorable Mention, Interactive Art Division, Asia Digital Art Award
+        <span class="award-work">Between Sky</span></li>
+      <li><span class="award-year">2025</span>Sweat Media Award (Aichi Children's Center)
+        <span class="award-work">Onomatopoeia Coming into Being</span></li>
+      <li><span class="award-year">2025</span>Meikei-kai Award, University of Tsukuba</li>
+    </ul>
   </section>
 
   <section class="fade">

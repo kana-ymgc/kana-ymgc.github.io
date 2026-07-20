@@ -65,6 +65,23 @@
   .desc { margin-top: 2.4rem; font-size: 0.92rem; }
   .desc p + p { margin-top: 1.3rem; }
   .placeholder { color: #8d867c; font-size: 0.84rem; }
+
+  .video {
+    margin-top: 2.6rem;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 8px 26px rgba(60, 54, 46, 0.18);
+  }
+  .video iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
 </style>
 </head>
 <body>
@@ -82,7 +99,10 @@
 
   <div class="desc">
     <p>筆が水面に触れると、墨は一瞬だけ文字のかたちを覚えて、それからゆっくり、水のかたちに戻っていく。</p>
-    <p class="placeholder">(ここに作品の説明が入ります。写真や映像もここに。ポインターでなぞると、墨がにじみます)</p>
+  </div>
+
+  <div class="video">
+    <iframe src="https://www.youtube.com/embed/tks2fxgiGDg" title="水書道" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
   </div>
 </main>
 
@@ -108,7 +128,6 @@ function addInk(x, y, big) {
     vx: (Math.random() - 0.5) * 0.12,   // 水流でわずかに流される
     vy: (Math.random() - 0.5) * 0.12,
     born: performance.now(),
-    tendrils: big ? 3 + (Math.random() * 3 | 0) : 0,  // にじみの髭
     seed: Math.random() * Math.PI * 2
   });
 }
@@ -139,12 +158,12 @@ setInterval(() => {
 function resize() {
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight;
-  // 紙の地:ごく薄い繊維ムラ
+  // 紙の地:ごくごく細かい繊維ムラ
   ctx.fillStyle = '#edeae3';
   ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 900; i++) {
-    ctx.fillStyle = `rgba(120, 110, 95, ${Math.random() * 0.03})`;
-    ctx.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1);
+  for (let i = 0; i < 2200; i++) {
+    ctx.fillStyle = `rgba(120, 110, 95, ${Math.random() * 0.018})`;
+    ctx.fillRect(Math.random() * W, Math.random() * H, 0.5 + Math.random() * 0.9, 0.6);
   }
 }
 window.addEventListener('resize', resize);
@@ -172,21 +191,6 @@ function frame() {
     ctx.beginPath();
     ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
     ctx.fill();
-
-    // にじみの髭(繊維に沿って伸びる細い筋)
-    for (let t = 0; t < d.tendrils; t++) {
-      const ang = d.seed + t * (Math.PI * 2 / d.tendrils) + Math.sin(now / 3000 + t) * 0.1;
-      const len = d.r * (1.05 + 0.25 * Math.sin(d.seed * 7 + t * 3));
-      ctx.strokeStyle = `rgba(45, 42, 38, ${d.a * 0.10 * fade})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(d.x + Math.cos(ang) * d.r * 0.7, d.y + Math.sin(ang) * d.r * 0.7);
-      ctx.quadraticCurveTo(
-        d.x + Math.cos(ang + 0.15) * len * 0.9, d.y + Math.sin(ang + 0.15) * len * 0.9,
-        d.x + Math.cos(ang) * len * 1.15, d.y + Math.sin(ang) * len * 1.15
-      );
-      ctx.stroke();
-    }
 
     if (age > 30) drops.splice(i, 1);
   }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>雨の流れを聴く傘 — kana yamaguchi</title>
+<title>Drawing Space with Rain — kana yamaguchi</title>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&family=Klee+One:wght@400&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -85,13 +85,33 @@
   .desc p + p { margin-top: 1.3rem; }
   .placeholder { color: var(--text-dim); font-size: 0.84rem; }
 
-  .pub {
-    margin-top: 3.4rem;
-    border-left: 2px solid var(--card-line);
-    padding-left: 1.1rem;
+  .video {
+    margin-top: 2.6rem;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
   }
-  .pub .t { font-size: 0.88rem; color: var(--text); }
-  .pub .m { font-size: 0.76rem; color: var(--text-dim); margin-top: 0.3rem; }
+  .video iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .links { margin-top: 2.2rem; display: flex; gap: 2rem; }
+  .links a {
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    color: var(--text-dim);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(150, 175, 205, 0.35);
+    padding-bottom: 2px;
+  }
+
 </style>
 </head>
 <body>
@@ -102,25 +122,26 @@
 <main>
   <a class="back" href="index.html">← kana yamaguchi</a>
 
-  <h1>雨の流れを聴く傘</h1>
+  <h1>Drawing Space with Rain</h1>
   <p class="subtitle">The Umbrella as a Flow Interface</p>
 
-  <p class="meta">2022 –  / 研究・作品シリーズ<br>
-  空間・音・傘をめぐる、雨とのデュエット</p>
+  <p class="meta">2025 / 研究 — NIME 2025(Canberra)<br>
+  雨の流れを聴く傘</p>
 
   <div class="desc">
-    <p>雨の日、傘の内側はちいさな音楽室になる。素材によって、張りによって、雨粒の速さによって、傘はぜんぶ違う音で鳴る。</p>
-    <p class="placeholder">(ここに作品・研究の説明が入ります。写真や映像もここに。一緒に書きましょう)</p>
+    <p>傘を、動的な空間聴覚インターフェースとして使う研究。ふだんの暮らしのなかで、自分の空間と外の空間との境界を意識する機会はほとんどない。傘はその物理的なかたちと日々の使われ方によって、この境界を知覚できるようにする特異な道具である。</p>
+    <p>本システムは、傘の表面の雨粒の「流れ」をリアルタイムに検出し、空間音響に変換する。システム内の仮想の傘の大きさを変えると、音空間の大きさも変化する。傘を雨をしのぐためだけの道具ではなく、音を通じて環境の変化を知覚するための媒体として捉えなおす試みである。</p>
   </div>
 
-  <div class="pub">
-    <p class="t">Drawing Space with Rain: The Umbrella as a Flow Interface</p>
-    <p class="m">Kana Yamaguchi, Yuga Tsukuda, Yoichi Ochiai — Proc. of NIME 2025</p>
+  <div class="video">
+    <iframe src="https://www.youtube.com/embed/5oBrR3uzpgo" title="Drawing Space with Rain" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
   </div>
-  <div class="pub" style="margin-top:1.2rem">
-    <p class="t">Impression of the sound of rain hitting umbrellas</p>
-    <p class="m">Kana Yamaguchi et al. — Proc. of the 24th International Congress on Acoustics, 2022</p>
-  </div>
+
+  <p class="links">
+    <a href="https://digitalnature.slis.tsukuba.ac.jp/2025/06/drawing-space-with-rain/" target="_blank" rel="noopener">Project Page</a>
+    <a href="https://doi.org/10.5281/zenodo.15699671" target="_blank" rel="noopener">Paper</a>
+  </p>
+
 </main>
 
 <script>
