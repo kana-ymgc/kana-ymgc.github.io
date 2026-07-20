@@ -104,10 +104,15 @@
   /* ==================== コンテンツ ==================== */
   main {
     max-width: 640px;
-    margin: 0 auto;
-    padding: calc(7vh + 64px + 52vh + 9vh) 1.8rem 5rem;
+    margin: calc(7vh + 64px + 52vh + 6vh) auto 0;
+    padding: 3rem 1.8rem 3.6rem;
     position: relative;
     z-index: 1;
+    /* 文字の裏にも、部屋の闇をうっすら敷く(上に重なっても読めるように) */
+    background: rgba(22, 17, 11, 0.72);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    border-radius: 6px;
   }
 
   .back {

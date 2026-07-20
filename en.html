@@ -192,6 +192,24 @@
 
   /* ---------- Research ---------- */
   .pubs { list-style: none; display: grid; gap: 1.4rem; }
+  .about-flex {
+    display: flex;
+    gap: 2.2rem;
+    align-items: flex-start;
+  }
+  .about-photo {
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    margin-top: 0.4rem;
+    box-shadow: 0 0 0 1px rgba(150, 175, 205, 0.35), 0 8px 26px rgba(0, 0, 0, 0.35);
+  }
+  @media (max-width: 560px) {
+    .about-flex { flex-direction: column; gap: 1.4rem; }
+    .about-photo { width: 104px; height: 104px; }
+  }
   .awards { list-style: none; display: grid; gap: 0.9rem; }
   .awards li { font-size: 0.9rem; color: var(--text); letter-spacing: 0.04em; }
   .award-year {
@@ -320,10 +338,15 @@
 <main>
   <section class="fade">
     <h2 class="sec-title">About</h2>
-    <p>Kana Yamaguchi / 山口 果那</p>
-    <p>Doctoral Program in Informatics, Graduate School of Comprehensive Human Sciences, University of Tsukuba.</p>
-    <p>I make research and artworks while listening closely — to the sound of rain on an umbrella, to the ways water behaves, to the relationship between space and sound. My keywords are space, sound, and the umbrella.</p>
-    <p><a class="contact-line" href="https://researchmap.jp/kana.yamaguchi" target="_blank" rel="noopener">researchmap</a></p>
+    <div class="about-flex">
+      <img class="about-photo" src="profile.jpg" alt="Kana Yamaguchi" loading="lazy">
+      <div>
+        <p>Kana Yamaguchi / 山口 果那</p>
+        <p>Doctoral Program in Informatics, Graduate School of Comprehensive Human Sciences, University of Tsukuba.</p>
+        <p>I make research and artworks while listening closely — to the sound of rain on an umbrella, to the ways water behaves, to the relationship between space and sound. My keywords are space, sound, and the umbrella.</p>
+        <p><a class="contact-line" href="https://researchmap.jp/kana.yamaguchi" target="_blank" rel="noopener">researchmap</a></p>
+      </div>
+    </div>
   </section>
 
   <section class="fade">

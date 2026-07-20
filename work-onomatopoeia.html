@@ -267,18 +267,45 @@ resize();
 
 let spawnTimer = 0;
 
+// 塔のスロープのような、1本につながったらせん
 function drawSpiral(now) {
   const cx = W / 2, cy = H * 0.44;
   const rx = Math.min(W * 0.34, 420);
+  const ry = 62;          // 上から見下ろした楕円のつぶれ
+  const pitch = 66;       // 1周ごとに降りる高さ
+  const turns = 4;
+  const steps = turns * 72;
+
+  function pos(i) {
+    const t = (i / 72) * Math.PI * 2;
+    const sway = Math.sin(now / 2600 + t * 0.6) * 5;
+    return {
+      x: cx + Math.cos(t - Math.PI / 2) * (rx + t * 2.2),
+      y: cy - 130 + (t / (Math.PI * 2)) * pitch + Math.sin(t - Math.PI / 2) * ry + sway,
+      front: Math.sin(t - Math.PI / 2) > 0   // 手前側の弧かどうか
+    };
+  }
+
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
   ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
   ctx.shadowBlur = 26;
-  for (let i = 0; i < 4; i++) {
-    const y = cy - 100 + i * 64 + Math.sin(now / 2600 + i * 1.3) * 5;
+  ctx.lineWidth = 30;
+  ctx.lineCap = 'round';
+
+  // 奥の弧はうすく、手前の弧は濃く(らせんの立体感)
+  for (const front of [false, true]) {
+    ctx.strokeStyle = front ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.15)';
     ctx.beginPath();
-    ctx.ellipse(cx, y, rx + i * 10, 66, 0, 0, Math.PI * 2);
-    ctx.lineWidth = 30;
+    let drawing = false;
+    for (let i = 0; i <= steps; i++) {
+      const p = pos(i);
+      if (p.front === front) {
+        if (!drawing) { ctx.moveTo(p.x, p.y); drawing = true; }
+        else ctx.lineTo(p.x, p.y);
+      } else {
+        drawing = false;
+      }
+    }
     ctx.stroke();
   }
   ctx.restore();
