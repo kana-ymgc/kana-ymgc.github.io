@@ -38,6 +38,8 @@ varying vec2 vUv;
 uniform sampler2D uScene;
 uniform sampler2D uBlur;
 uniform sampler2D uWet;
+uniform sampler2D uCam;
+uniform float uHasCam;
 uniform vec2 uResolution;
 uniform float uTime;
 
@@ -59,11 +61,21 @@ void main() {
   vec3 misted = mix(texture2D(uBlur, uv).rgb, vec3(0.80, 0.85, 0.93), 0.07);
 
   // 水滴の中:レンズ屈折(色収差つき)
+  // 画面(デジタル)の景色と、カメラの現実 — カメラがあるときは
+  // 水滴の中にだけ、しれっと現実が写り込む
   vec2 refr = grad * 90.0 * px + vec2(0.0, 40.0 * px.y * h);
-  float rC = texture2D(uScene, uv + refr * 1.07).r;
-  float gC = texture2D(uScene, uv + refr).g;
-  float bC = texture2D(uScene, uv + refr * 0.93).b;
-  vec3 lensed = vec3(rC, gC, bC);
+  vec3 digital = vec3(
+    texture2D(uScene, uv + refr * 1.07).r,
+    texture2D(uScene, uv + refr).g,
+    texture2D(uScene, uv + refr * 0.93).b
+  );
+  vec2 crefr = grad * 150.0 * px;   // 現実は強めに歪む(水滴レンズ越し)
+  vec3 real = vec3(
+    texture2D(uCam, uv + crefr * 1.07).r,
+    texture2D(uCam, uv + crefr).g,
+    texture2D(uCam, uv + crefr * 0.93).b
+  );
+  vec3 lensed = mix(digital, real, uHasCam);
 
   // 光は控えめに:実写がまわりにあるときに悪目立ちしないように
   lensed *= 1.0 + h * 0.22;                       // 光を集める(ひかえめ)
@@ -101,7 +113,7 @@ gl.enableVertexAttribArray(aPos);
 gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
 const U = {};
-for (const n of ['uScene','uBlur','uWet','uResolution','uTime']) U[n] = gl.getUniformLocation(prog, n);
+for (const n of ['uScene','uBlur','uWet','uCam','uHasCam','uResolution','uTime']) U[n] = gl.getUniformLocation(prog, n);
 
 function makeTexture() {
   const t = gl.createTexture();
@@ -112,7 +124,7 @@ function makeTexture() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   return t;
 }
-const texScene = makeTexture(), texBlur = makeTexture(), texWet = makeTexture();
+const texScene = makeTexture(), texBlur = makeTexture(), texWet = makeTexture(), texCam = makeTexture();
 
 // ---------- 屈折して見えるもの:カメラの映像(なければ夕暮れの街あかり) ----------
 const sceneCv = document.createElement('canvas');
@@ -131,22 +143,38 @@ let camMirror = false;
 async function tryCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
   try {
-    // まず背面カメラ(スマホ)、だめなら正面
+    // 正面カメラ優先:水滴は画面の上の凸レンズだから、映り込むのは見ている人のいる側
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' } } });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      camMirror = true;   // 正面カメラは鏡像に(鏡としての写り込み)
     } catch (_) {
       stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      camMirror = true;   // 正面カメラは鏡像に
     }
     video.srcObject = stream;
     await video.play();
     camOn = true;
   } catch (_) {
-    camOn = false;        // 許可なし・カメラなし → 夕暮れの街あかりのまま
+    camOn = false;        // 許可なし・カメラなし → デジタルの景色が屈折するだけ
   }
 }
 tryCamera();
+
+// カメラ映像を(cover表示で)テクスチャ用キャンバスに描く
+const camCv = document.createElement('canvas');
+const cc = camCv.getContext('2d');
+
+function drawCam() {
+  if (!camOn || video.videoWidth === 0) return;
+  const w = camCv.width, h = camCv.height;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const s = Math.max(w / vw, h / vh);
+  const dw = vw * s, dh = vh * s;
+  cc.save();
+  if (camMirror) { cc.translate(w, 0); cc.scale(-1, 1); }
+  cc.drawImage(video, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  cc.restore();
+}
 
 function buildScene() {
   lights = [];
@@ -165,20 +193,8 @@ function buildScene() {
 }
 
 function drawScene() {
+  // 画面そのものは、ふつうのデジタルの景色のまま
   const w = sceneCv.width, h = sceneCv.height;
-
-  // カメラが使えるなら、実写をそのまま景色に(cover表示)
-  if (camOn && video.videoWidth > 0) {
-    const vw = video.videoWidth, vh = video.videoHeight;
-    const s = Math.max(w / vw, h / vh);
-    const dw = vw * s, dh = vh * s;
-    sc.save();
-    if (camMirror) { sc.translate(w, 0); sc.scale(-1, 1); }
-    sc.drawImage(video, (w - dw) / 2, (h - dh) / 2, dw, dh);
-    sc.restore();
-    return;
-  }
-
   const g = sc.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, '#131c33');
   g.addColorStop(0.5, '#28304e');
@@ -472,6 +488,8 @@ function resize() {
   sceneCv.height = ih;
   blurCv.width = iw;
   blurCv.height = ih;
+  camCv.width = iw;
+  camCv.height = ih;
   fw = wetCv.width = Math.max(1, Math.floor(iw * 0.75));
   fh = wetCv.height = Math.max(1, Math.floor(ih * 0.75));
   buildScene();
@@ -489,6 +507,7 @@ function upload(unit, tex, cv) {
 
 function frame() {
   drawScene();
+  drawCam();
   update();
   drawWet();
   bc.filter = 'blur(9px)';
@@ -497,9 +516,12 @@ function frame() {
   upload(0, texScene, sceneCv);
   upload(1, texBlur, blurCv);
   upload(2, texWet, wetCv);
+  upload(3, texCam, camCv);
   gl.uniform1i(U.uScene, 0);
   gl.uniform1i(U.uBlur, 1);
   gl.uniform1i(U.uWet, 2);
+  gl.uniform1i(U.uCam, 3);
+  gl.uniform1f(U.uHasCam, camOn && video.videoWidth > 0 ? 1 : 0);
   gl.uniform2f(U.uResolution, wetCv.width, wetCv.height);
   gl.uniform1f(U.uTime, performance.now() / 1000);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
