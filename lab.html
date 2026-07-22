@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>水滴とゆびさき — prototype</title>
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #101a2e; overscroll-behavior: none; }
+  canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+</style>
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+
+<script>
+// ============================================================
+// 水滴とゆびさき(マルチタッチ・プロトタイプ / WebGL)
+//   ・つんつん(短くタップ)  → ぺしゃっと潰れて、ぷるぷるふるえる
+//   ・1本指でひっぱる        → 表面張力でびよーんと伸びて、
+//                              限界を超えるとずるっとついてくる
+//   ・2本指でつまむ          → 指の間でむにゅっと潰れる
+//   ・2本指でひっぱり合う    → 伸びて伸びて、ちぎれて2粒に分かれる
+//   ・指ごとに別々の粒を同時に触れる(マルチタッチ)
+// ============================================================
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl', { antialias: false });
+
+const VERT = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+const FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uScene;
+uniform sampler2D uBlur;
+uniform sampler2D uWet;
+uniform vec2 uResolution;
+uniform float uTime;
+
+void main() {
+  vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+  vec2 px = 1.0 / uResolution;
+
+  float h = texture2D(uWet, uv).a;
+
+  float hl = texture2D(uWet, uv - vec2(px.x * 2.0, 0.0)).a;
+  float hr = texture2D(uWet, uv + vec2(px.x * 2.0, 0.0)).a;
+  float hu = texture2D(uWet, uv - vec2(0.0, px.y * 2.0)).a;
+  float hd = texture2D(uWet, uv + vec2(0.0, px.y * 2.0)).a;
+  vec2 grad = vec2(hr - hl, hd - hu);
+  float edge = length(grad);
+  vec2 n = normalize(grad + vec2(1e-5));
+
+  // 水滴の外:うっすら曇ったガラス
+  vec3 misted = mix(texture2D(uBlur, uv).rgb, vec3(0.80, 0.85, 0.93), 0.07);
+
+  // 水滴の中:レンズ屈折(色収差つき)
+  vec2 refr = grad * 90.0 * px + vec2(0.0, 40.0 * px.y * h);
+  float rC = texture2D(uScene, uv + refr * 1.07).r;
+  float gC = texture2D(uScene, uv + refr).g;
+  float bC = texture2D(uScene, uv + refr * 0.93).b;
+  vec3 lensed = vec3(rC, gC, bC);
+
+  // 光は控えめに:実写がまわりにあるときに悪目立ちしないように
+  lensed *= 1.0 + h * 0.22;                       // 光を集める(ひかえめ)
+  lensed *= 1.0 - min(edge * 1.5, 0.28);          // ふちは締まる
+  lensed += vec3(0.9, 0.95, 1.0) * smoothstep(0.24, 0.58, edge) * 0.06;
+
+  float tw = 0.8 + 0.35 * sin(uTime * 2.2 + (uv.x * 6.0 + uv.y * 9.0) * 40.0);
+  float spec1 = pow(max(0.0, dot(n, normalize(vec2(-0.55, -0.83)))), 24.0);
+  float spec2 = pow(max(0.0, dot(n, normalize(vec2(0.45, 0.89)))), 32.0);
+  float sparkle = (spec1 * 0.9 + spec2 * 0.35) * min(edge * 6.0, 1.0) * tw;
+  lensed += vec3(1.0, 0.99, 0.95) * sparkle;
+
+  float m = smoothstep(0.05, 0.34, h);
+  gl_FragColor = vec4(mix(misted, lensed, m), 1.0);
+}`;
+
+function makeShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, makeShader(gl.VERTEX_SHADER, VERT));
+gl.attachShader(prog, makeShader(gl.FRAGMENT_SHADER, FRAG));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const aPos = gl.getAttribLocation(prog, 'aPos');
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+const U = {};
+for (const n of ['uScene','uBlur','uWet','uResolution','uTime']) U[n] = gl.getUniformLocation(prog, n);
+
+function makeTexture() {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+const texScene = makeTexture(), texBlur = makeTexture(), texWet = makeTexture();
+
+// ---------- 屈折して見えるもの:カメラの映像(なければ夕暮れの街あかり) ----------
+const sceneCv = document.createElement('canvas');
+const sc = sceneCv.getContext('2d');
+const blurCv = document.createElement('canvas');
+const bc = blurCv.getContext('2d');
+let lights = [];
+
+// カメラ:まわりの風景を水滴の向こう側に
+const video = document.createElement('video');
+video.playsInline = true;
+video.muted = true;
+let camOn = false;
+let camMirror = false;
+
+async function tryCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  try {
+    // まず背面カメラ(スマホ)、だめなら正面
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' } } });
+    } catch (_) {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      camMirror = true;   // 正面カメラは鏡像に
+    }
+    video.srcObject = stream;
+    await video.play();
+    camOn = true;
+  } catch (_) {
+    camOn = false;        // 許可なし・カメラなし → 夕暮れの街あかりのまま
+  }
+}
+tryCamera();
+
+function buildScene() {
+  lights = [];
+  for (let i = 0; i < 26; i++) {
+    const warm = Math.random() < 0.6;
+    lights.push({
+      x: Math.random() * sceneCv.width,
+      y: sceneCv.height * (0.35 + Math.random() * 0.6),
+      r: 8 + Math.random() * 40,
+      hue: warm ? [255, 214, 150] : [150, 200, 255],
+      a: 0.25 + Math.random() * 0.5,
+      sp: (Math.random() - 0.5) * 0.12,
+      tw: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function drawScene() {
+  const w = sceneCv.width, h = sceneCv.height;
+
+  // カメラが使えるなら、実写をそのまま景色に(cover表示)
+  if (camOn && video.videoWidth > 0) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const s = Math.max(w / vw, h / vh);
+    const dw = vw * s, dh = vh * s;
+    sc.save();
+    if (camMirror) { sc.translate(w, 0); sc.scale(-1, 1); }
+    sc.drawImage(video, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    sc.restore();
+    return;
+  }
+
+  const g = sc.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#131c33');
+  g.addColorStop(0.5, '#28304e');
+  g.addColorStop(0.8, '#54486a');
+  g.addColorStop(1, '#8a6a72');
+  sc.fillStyle = g;
+  sc.fillRect(0, 0, w, h);
+  for (const L of lights) {
+    L.x += L.sp;
+    L.tw += 0.01;
+    if (L.x - L.r > w) L.x = -L.r;
+    if (L.x + L.r < 0) L.x = w + L.r;
+    const a = L.a * (0.8 + 0.2 * Math.sin(L.tw));
+    const lg = sc.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
+    lg.addColorStop(0, `rgba(${L.hue[0]}, ${L.hue[1]}, ${L.hue[2]}, ${a})`);
+    lg.addColorStop(1, `rgba(${L.hue[0]}, ${L.hue[1]}, ${L.hue[2]}, 0)`);
+    sc.fillStyle = lg;
+    sc.beginPath();
+    sc.arc(L.x, L.y, L.r, 0, Math.PI * 2);
+    sc.fill();
+  }
+}
+
+// ---------- 水滴 ----------
+const wetCv = document.createElement('canvas');
+const wc = wetCv.getContext('2d');
+let fw, fh;
+
+const sprite = document.createElement('canvas');
+(function makeSprite() {
+  sprite.width = sprite.height = 128;
+  const c = sprite.getContext('2d');
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.55, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.85, 'rgba(255,255,255,0.4)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 128, 128);
+})();
+
+let drops = [];
+
+function newDrop(x, y, r) {
+  return {
+    x, y, r,
+    sdx: 0, sdy: 0,       // かたちの変形ベクトル(伸びの向きと量)
+    svx: 0, svy: 0,       // かたちが戻るときの速度
+    pop: 0,               // 押しつぶれ(ぺしゃっ)
+    vy: 0, sliding: false,
+    trail: 0,
+    holders: [],          // この粒に触れている指(pointerId)
+    pinchL0: 0
+  };
+}
+
+function seed() {
+  drops = [];
+  const target = 15;
+  let guard = 0;
+  while (drops.length < target && guard++ < 500) {
+    const r = 8 + Math.pow(Math.random(), 1.5) * 24;
+    const x = r * 2 + Math.random() * (fw - r * 4);
+    const y = r * 2 + Math.random() * (fh - r * 4);
+    let ok = true;
+    for (const d of drops) {
+      if (Math.hypot(d.x - x, d.y - y) < (d.r + r) * 1.6) { ok = false; break; }
+    }
+    if (ok) drops.push(newDrop(x, y, r));
+  }
+}
+
+// ---------- 指(マルチタッチ) ----------
+const pointers = new Map();   // pointerId → {x, y, k, drop, t0, moved}
+
+function toField(e) {
+  const k = fw / Math.max(1, window.innerWidth);
+  return { x: e.clientX * k, y: e.clientY * k, k };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  const p = toField(e);
+  let best = null, bestD = 1e9;
+  for (const d of drops) {
+    if (d.sliding || d.holders.length >= 2) continue;
+    const dist = Math.hypot(d.x - p.x, d.y - p.y);
+    if (dist < d.r + 20 * p.k && dist < bestD) { best = d; bestD = dist; }
+  }
+  const info = { x: p.x, y: p.y, k: p.k, drop: best, t0: performance.now(), moved: 0 };
+  pointers.set(e.pointerId, info);
+  if (best) {
+    best.holders.push(e.pointerId);
+    best.pop = 1.0;                    // 指が触れて、ぺしゃっ
+    best.svx = best.svy = 0;
+    if (best.holders.length === 2) {
+      // つまみはじめ:2本の指の間隔を覚えておく
+      const other = pointers.get(best.holders[0]);
+      if (other) best.pinchL0 = Math.hypot(other.x - p.x, other.y - p.y);
+    }
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  const info = pointers.get(e.pointerId);
+  if (!info) return;
+  const p = toField(e);
+  info.moved += Math.hypot(p.x - info.x, p.y - info.y);
+  info.x = p.x;
+  info.y = p.y;
+});
+
+function release(e) {
+  const info = pointers.get(e.pointerId);
+  pointers.delete(e.pointerId);
+  if (!info || !info.drop) return;
+  const d = info.drop;
+  d.holders = d.holders.filter(id => id !== e.pointerId);
+  if (d.r < 0.4) return;
+  const quick = performance.now() - info.t0 < 260;
+  if (d.holders.length === 0) {
+    if (quick && info.moved < d.r * 0.6) {
+      // つんつん:ぷるぷるっと震える
+      d.pop = 1.2;
+      d.svx += (Math.random() - 0.5) * d.r * 0.7;
+      d.svy += (Math.random() - 0.5) * d.r * 0.7;
+    }
+    if (d.r > 36) d.sliding = true;   // 育ちすぎた粒は重さで流れはじめる
+  }
+}
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', release);
+
+// ---------- 更新 ----------
+function splitDrop(d, p1, p2) {
+  // ちぎれる:2粒に分かれて、それぞれの指の下へ(体積の保存 r/√2)
+  const r2 = Math.max(3, d.r / Math.SQRT2);
+  const a = newDrop(d.x + (p1.x - d.x) * 0.55, d.y + (p1.y - d.y) * 0.55, r2);
+  const b = newDrop(d.x + (p2.x - d.x) * 0.55, d.y + (p2.y - d.y) * 0.55, r2);
+  // ちぎれた反動でぷるんと震える
+  const ax = p2.x - p1.x, ay = p2.y - p1.y;
+  const L = Math.hypot(ax, ay) || 1;
+  a.svx = -ax / L * r2 * 0.9; a.svy = -ay / L * r2 * 0.9;
+  b.svx =  ax / L * r2 * 0.9; b.svy =  ay / L * r2 * 0.9;
+  a.pop = b.pop = 0.8;
+  drops.splice(drops.indexOf(d), 1, a, b);
+  // それぞれの指が、分かれた粒をそのまま持つ
+  for (const [id, info] of pointers) {
+    if (info.drop === d) {
+      const mine = Math.hypot(info.x - a.x, info.y - a.y) < Math.hypot(info.x - b.x, info.y - b.y) ? a : b;
+      info.drop = mine;
+      mine.holders.push(id);
+    }
+  }
+}
+
+function update() {
+  for (const d of drops) {
+    if (d.pop > 0.01) d.pop *= 0.86; else d.pop = 0;
+
+    if (d.holders.length === 1) {
+      // ---- 1本指:ひっぱる ----
+      const info = pointers.get(d.holders[0]);
+      if (info) {
+        const dx = info.x - d.x, dy = info.y - d.y;
+        const dist = Math.hypot(dx, dy);
+        const maxStretch = d.r * 1.8;
+        if (dist <= maxStretch) {
+          // 表面張力:まだ動かず、指のほうへ伸びるだけ
+          d.sdx = dx; d.sdy = dy;
+        } else {
+          // 限界を超えると、ずるっとついてくる
+          const ex = dx / dist, ey = dy / dist;
+          d.sdx = ex * maxStretch; d.sdy = ey * maxStretch;
+          const px = d.x, py = d.y;
+          d.x += (info.x - ex * maxStretch * 0.55 - d.x) * 0.55;
+          d.y += (info.y - ey * maxStretch * 0.55 - d.y) * 0.55;
+          // 道中の粒を食べて育つ
+          for (const o of drops) {
+            if (o === d || o.holders.length) continue;
+            if (Math.hypot(o.x - d.x, o.y - d.y) < (o.r + d.r) * 0.8) {
+              d.r = Math.min(Math.hypot(d.r, o.r), 48);
+              d.pop = Math.max(d.pop, 0.5);
+              o.r = 0;
+            }
+          }
+          // うしろに細い濡れ跡
+          d.trail += Math.hypot(d.x - px, d.y - py);
+          if (d.trail > 14 && d.r > 6) {
+            d.trail = 0;
+            drops.push(newDrop(px, py, 1.2 + Math.random() * 1.6));
+            d.r -= 0.10;
+          }
+        }
+      }
+    } else if (d.holders.length === 2) {
+      // ---- 2本指:つまむ / ひっぱり合う ----
+      const i1 = pointers.get(d.holders[0]);
+      const i2 = pointers.get(d.holders[1]);
+      if (i1 && i2) {
+        const mx = (i1.x + i2.x) / 2, my = (i1.y + i2.y) / 2;
+        d.x += (mx - d.x) * 0.5;
+        d.y += (my - d.y) * 0.5;
+        const ax = i2.x - i1.x, ay = i2.y - i1.y;
+        const L = Math.hypot(ax, ay) || 1;
+        const ux = ax / L, uy = ay / L;
+        const dL = L - d.pinchL0;
+        if (dL >= 0) {
+          // ひっぱり合い:指の軸にそって伸びる
+          d.sdx = ux * Math.min(dL * 0.7, d.r * 2.6);
+          d.sdy = uy * Math.min(dL * 0.7, d.r * 2.6);
+          if (dL > d.r * 3.4) splitDrop(d, i1, i2);   // 伸びきって、ちぎれる
+        } else {
+          // つまむ:指の間で潰れて、横にむにゅっと膨らむ
+          d.sdx = -uy * Math.min(-dL * 0.6, d.r * 1.5);
+          d.sdy =  ux * Math.min(-dL * 0.6, d.r * 1.5);
+        }
+      }
+    } else {
+      // ---- 誰にも触られていない:かたちの復元ばね(ぷるんぷるん) ----
+      if (d.sdx || d.sdy || d.svx || d.svy) {
+        d.svx += -d.sdx * 0.22;
+        d.svy += -d.sdy * 0.22;
+        d.svx *= 0.88;
+        d.svy *= 0.88;
+        d.sdx += d.svx;
+        d.sdy += d.svy;
+        if (Math.abs(d.sdx) + Math.abs(d.sdy) + Math.abs(d.svx) + Math.abs(d.svy) < 0.06) {
+          d.sdx = d.sdy = d.svx = d.svy = 0;
+        }
+      }
+    }
+
+    // 重い粒はゆっくり流れ落ちる(上に尾を引いて)
+    if (d.sliding) {
+      d.vy = Math.min(d.vy + 0.05, 2.0);
+      const py = d.y;
+      d.y += d.vy;
+      d.sdx = 0;
+      d.sdy = -d.r * 0.9;
+      d.trail += d.y - py;
+      if (d.trail > 12) {
+        d.trail = 0;
+        drops.push(newDrop(d.x + (Math.random() - 0.5) * 3, d.y - d.r, 1.2 + Math.random() * 1.6));
+        d.r -= 0.12;
+      }
+      for (const o of drops) {
+        if (o === d || o.sliding || o.holders.length) continue;
+        if (Math.abs(o.x - d.x) < d.r + 4 && Math.abs(o.y - d.y) < d.r + 6) o.r = 0;
+      }
+    }
+  }
+  drops = drops.filter(d => d.r > 0.4 && d.y < fh + 80);
+}
+
+// ---------- 変形つきの描画 ----------
+function drawDrop(d) {
+  const mag = Math.hypot(d.sdx, d.sdy);
+  const rr = d.r * (1 + d.pop * 0.30);          // 押されると広がって
+  const flat = 1 - d.pop * 0.34;                //   ひらたくなる
+  if (mag < 0.5) {
+    wc.drawImage(sprite, d.x - rr, d.y - rr * flat, rr * 2, rr * 2 * flat);
+    return;
+  }
+  const ang = Math.atan2(d.sdy, d.sdx);
+  const sx = 1 + Math.min(mag / (d.r * 1.5), 1.2);
+  const sy = Math.max(0.5, 1 / Math.sqrt(sx)) * flat;
+  wc.save();
+  wc.translate(d.x + d.sdx * 0.5, d.y + d.sdy * 0.5);
+  wc.rotate(ang);
+  wc.scale(sx, sy);
+  wc.drawImage(sprite, -rr, -rr, rr * 2, rr * 2);
+  wc.restore();
+  // 根元(ガラスに残っている側)が、伸びた本体とつながって雫型になる
+  wc.drawImage(sprite, d.x - rr * 0.62, d.y - rr * 0.62 * flat, rr * 1.24, rr * 1.24 * flat);
+}
+
+function drawWet() {
+  wc.clearRect(0, 0, fw, fh);
+  for (const d of drops) drawDrop(d);
+}
+
+// ---------- ループ ----------
+function resize() {
+  const iw = Math.max(1, window.innerWidth);
+  const ih = Math.max(1, window.innerHeight);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = iw * dpr;
+  canvas.height = ih * dpr;
+  sceneCv.width = iw;
+  sceneCv.height = ih;
+  blurCv.width = iw;
+  blurCv.height = ih;
+  fw = wetCv.width = Math.max(1, Math.floor(iw * 0.75));
+  fh = wetCv.height = Math.max(1, Math.floor(ih * 0.75));
+  buildScene();
+  seed();
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function upload(unit, tex, cv) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+}
+
+function frame() {
+  drawScene();
+  update();
+  drawWet();
+  bc.filter = 'blur(9px)';
+  bc.drawImage(sceneCv, 0, 0);
+
+  upload(0, texScene, sceneCv);
+  upload(1, texBlur, blurCv);
+  upload(2, texWet, wetCv);
+  gl.uniform1i(U.uScene, 0);
+  gl.uniform1i(U.uBlur, 1);
+  gl.uniform1i(U.uWet, 2);
+  gl.uniform2f(U.uResolution, wetCv.width, wetCv.height);
+  gl.uniform1f(U.uTime, performance.now() / 1000);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  requestAnimationFrame(frame);
+}
+frame();
+
+// (開発用)
+window.__lab = () => ({
+  n: drops.length,
+  held: drops.filter(d => d.holders.length).length,
+  rmax: Math.max(...drops.map(d => d.r)),
+  cam: camOn,
+  camW: video.videoWidth
+});
+</script>
+</body>
+</html>
