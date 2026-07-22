@@ -57,8 +57,8 @@ void main() {
   float edge = length(grad);
   vec2 n = normalize(grad + vec2(1e-5));
 
-  // 水滴の外:うっすら曇ったガラス
-  vec3 misted = mix(texture2D(uBlur, uv).rgb, vec3(0.80, 0.85, 0.93), 0.07);
+  // 水滴の外:ふつうの画面そのまま(曇らせる理由がない)
+  vec3 misted = texture2D(uScene, uv).rgb;
 
   // 水滴の中:レンズ屈折(色収差つき)
   // 画面(デジタル)の景色と、カメラの現実 — カメラがあるときは
@@ -641,11 +641,8 @@ function frame() {
   drawCam();
   update();
   drawWet();
-  bc.filter = 'blur(9px)';
-  bc.drawImage(sceneCv, 0, 0);
 
   upload(0, texScene, sceneCv);
-  upload(1, texBlur, blurCv);
   upload(2, texWet, wetCv);
   upload(3, texCam, camCv);
   gl.uniform1i(U.uScene, 0);
