@@ -75,7 +75,11 @@ void main() {
     texture2D(uCam, uv + crefr).g,
     texture2D(uCam, uv + crefr * 0.93).b
   );
-  vec3 lensed = mix(digital, real, uHasCam);
+  // 混ざりかた:中心は後ろの画面が透けて(屈折)、
+  // ふちに行くほど部屋の映り込みが強くなる(フレネル反射)
+  float fres = smoothstep(0.02, 0.16, edge);
+  float mixK = uHasCam * (0.14 + 0.50 * fres);
+  vec3 lensed = mix(digital, real * (0.85 + 0.15 * fres), mixK);
 
   // 光は控えめに:実写がまわりにあるときに悪目立ちしないように
   lensed *= 1.0 + h * 0.22;                       // 光を集める(ひかえめ)
@@ -164,6 +168,72 @@ tryCamera();
 const camCv = document.createElement('canvas');
 const cc = camCv.getContext('2d');
 
+// ---------- 空間の色:カメラから色を抽出して、画面がその場に染まる ----------
+const sampCv = document.createElement('canvas');
+sampCv.width = 32; sampCv.height = 24;
+const sx = sampCv.getContext('2d', { willReadFrequently: true });
+
+// デフォルト(夕暮れ)のパレット
+const defaultPal = {
+  top: [19, 28, 51], mid: [40, 48, 78], low: [84, 72, 106], bot: [138, 106, 114],
+  lightA: [255, 214, 150], lightB: [150, 200, 255]
+};
+// 現在の色とターゲット(じわーっと遷移する)
+let pal = JSON.parse(JSON.stringify(defaultPal));
+let palTarget = JSON.parse(JSON.stringify(defaultPal));
+
+function extractRoomColors() {
+  if (!camOn || video.videoWidth === 0) return;
+  sx.drawImage(video, 0, 0, 32, 24);
+  const d = sx.getImageData(0, 0, 32, 24).data;
+  let ar = 0, ag = 0, ab = 0, n = 0;
+  const bins = new Array(12).fill(0);
+  const binC = Array.from({ length: 12 }, () => [0, 0, 0]);
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    ar += r; ag += g; ab += b; n++;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const v = mx / 255, s = mx ? (mx - mn) / mx : 0;
+    if (s > 0.18 && v > 0.15) {
+      // 色相を12分割のビンへ(彩度×明度で重みづけ)
+      let hue;
+      if (mx === r) hue = ((g - b) / (mx - mn) + 6) % 6;
+      else if (mx === g) hue = (b - r) / (mx - mn) + 2;
+      else hue = (r - g) / (mx - mn) + 4;
+      const bin = Math.floor(hue * 2) % 12;
+      const w = s * v;
+      bins[bin] += w;
+      binC[bin][0] += r * w; binC[bin][1] += g * w; binC[bin][2] += b * w;
+    }
+  }
+  if (!n) return;
+  const amb = [ar / n, ag / n, ab / n];                    // 空間ぜんたいの色
+  let best = 0;
+  for (let i = 1; i < 12; i++) if (bins[i] > bins[best]) best = i;
+  const accent = bins[best] > 0.5
+    ? binC[best].map(c => c / bins[best])                  // いちばん目立つ色(服とか)
+    : amb;
+
+  const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
+  const scale = (a, k) => a.map(v => v * k);
+  // 空間の色を、そのまま画面のグラデーションに
+  palTarget = {
+    top: scale(amb, 0.38),
+    mid: scale(amb, 0.62),
+    low: scale(mix(amb, accent, 0.5), 0.85),
+    bot: accent.slice(),
+    lightA: mix(accent, [255, 255, 255], 0.2),
+    lightB: mix(amb, [255, 255, 255], 0.4)
+  };
+}
+setInterval(extractRoomColors, 600);
+
+function lerpPal() {
+  for (const k in pal) {
+    for (let i = 0; i < 3; i++) pal[k][i] += (palTarget[k][i] - pal[k][i]) * 0.02;
+  }
+}
+
 function drawCam() {
   if (!camOn || video.videoWidth === 0) return;
   const w = camCv.width, h = camCv.height;
@@ -179,12 +249,11 @@ function drawCam() {
 function buildScene() {
   lights = [];
   for (let i = 0; i < 26; i++) {
-    const warm = Math.random() < 0.6;
     lights.push({
       x: Math.random() * sceneCv.width,
       y: sceneCv.height * (0.35 + Math.random() * 0.6),
       r: 8 + Math.random() * 40,
-      hue: warm ? [255, 214, 150] : [150, 200, 255],
+      warm: Math.random() < 0.6,
       a: 0.25 + Math.random() * 0.5,
       sp: (Math.random() - 0.5) * 0.12,
       tw: Math.random() * Math.PI * 2
@@ -193,13 +262,14 @@ function buildScene() {
 }
 
 function drawScene() {
-  // 画面そのものは、ふつうのデジタルの景色のまま
+  // 画面のグラデーションは、空間から抽出した色でできている
   const w = sceneCv.width, h = sceneCv.height;
+  const rgb = (c) => `rgb(${c[0] | 0}, ${c[1] | 0}, ${c[2] | 0})`;
   const g = sc.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#131c33');
-  g.addColorStop(0.5, '#28304e');
-  g.addColorStop(0.8, '#54486a');
-  g.addColorStop(1, '#8a6a72');
+  g.addColorStop(0, rgb(pal.top));
+  g.addColorStop(0.5, rgb(pal.mid));
+  g.addColorStop(0.8, rgb(pal.low));
+  g.addColorStop(1, rgb(pal.bot));
   sc.fillStyle = g;
   sc.fillRect(0, 0, w, h);
   for (const L of lights) {
@@ -208,9 +278,10 @@ function drawScene() {
     if (L.x - L.r > w) L.x = -L.r;
     if (L.x + L.r < 0) L.x = w + L.r;
     const a = L.a * (0.8 + 0.2 * Math.sin(L.tw));
+    const c = L.warm ? pal.lightA : pal.lightB;
     const lg = sc.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
-    lg.addColorStop(0, `rgba(${L.hue[0]}, ${L.hue[1]}, ${L.hue[2]}, ${a})`);
-    lg.addColorStop(1, `rgba(${L.hue[0]}, ${L.hue[1]}, ${L.hue[2]}, 0)`);
+    lg.addColorStop(0, `rgba(${c[0] | 0}, ${c[1] | 0}, ${c[2] | 0}, ${a})`);
+    lg.addColorStop(1, `rgba(${c[0] | 0}, ${c[1] | 0}, ${c[2] | 0}, 0)`);
     sc.fillStyle = lg;
     sc.beginPath();
     sc.arc(L.x, L.y, L.r, 0, Math.PI * 2);
@@ -506,6 +577,7 @@ function upload(unit, tex, cv) {
 }
 
 function frame() {
+  lerpPal();
   drawScene();
   drawCam();
   update();
