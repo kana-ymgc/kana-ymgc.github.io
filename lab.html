@@ -310,10 +310,26 @@ const sprite = document.createElement('canvas');
 let drops = [];
 
 function newDrop(x, y, r) {
+  // 本物の水滴はまんまるじゃない:数個のローブが重なった不定形で、
+  // 重力でわずかに下ぶくれしている
+  const lobes = [{ ox: 0, oy: 0.10, k: 1.0 }];   // 本体(少し下ぶくれ)
+  const nl = 2 + (Math.random() * 2 | 0);
+  for (let i = 0; i < nl; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const dist = 0.18 + Math.random() * 0.30;
+    lobes.push({
+      ox: Math.cos(a) * dist,
+      oy: Math.sin(a) * dist * 0.8 + 0.08,
+      k: 0.55 + Math.random() * 0.30
+    });
+  }
   return {
     x, y, r,
+    lobes,
     sdx: 0, sdy: 0,       // かたちの変形ベクトル(伸びの向きと量)
     svx: 0, svy: 0,       // かたちが戻るときの速度
+    springK: 0.16 + Math.random() * 0.12,   // 粒ごとに戻りの速さが違う
+    damp: 0.86 + Math.random() * 0.04,
     pop: 0,               // 押しつぶれ(ぺしゃっ)
     vy: 0, sliding: false,
     trail: 0,
@@ -487,10 +503,10 @@ function update() {
     } else {
       // ---- 誰にも触られていない:かたちの復元ばね(ぷるんぷるん) ----
       if (d.sdx || d.sdy || d.svx || d.svy) {
-        d.svx += -d.sdx * 0.22;
-        d.svy += -d.sdy * 0.22;
-        d.svx *= 0.88;
-        d.svy *= 0.88;
+        d.svx += -d.sdx * d.springK;
+        d.svy += -d.sdy * d.springK;
+        d.svx *= d.damp;
+        d.svy *= d.damp;
         d.sdx += d.svx;
         d.sdy += d.svy;
         if (Math.abs(d.sdx) + Math.abs(d.sdy) + Math.abs(d.svx) + Math.abs(d.svy) < 0.06) {
@@ -522,25 +538,50 @@ function update() {
 }
 
 // ---------- 変形つきの描画 ----------
+function stamp(x, y, r, flat) {
+  if (r <= 0.3) return;
+  wc.drawImage(sprite, x - r, y - r * flat, r * 2, r * 2 * flat);
+}
+
 function drawDrop(d) {
   const mag = Math.hypot(d.sdx, d.sdy);
   const rr = d.r * (1 + d.pop * 0.30);          // 押されると広がって
   const flat = 1 - d.pop * 0.34;                //   ひらたくなる
+
   if (mag < 0.5) {
-    wc.drawImage(sprite, d.x - rr, d.y - rr * flat, rr * 2, rr * 2 * flat);
+    // 静止:ローブの重なりの不定形
+    for (const L of d.lobes) {
+      stamp(d.x + L.ox * rr, d.y + L.oy * rr, rr * L.k, flat);
+    }
     return;
   }
-  const ang = Math.atan2(d.sdy, d.sdx);
-  const sx = 1 + Math.min(mag / (d.r * 1.5), 1.2);
-  const sy = Math.max(0.5, 1 / Math.sqrt(sx)) * flat;
-  wc.save();
-  wc.translate(d.x + d.sdx * 0.5, d.y + d.sdy * 0.5);
-  wc.rotate(ang);
-  wc.scale(sx, sy);
-  wc.drawImage(sprite, -rr, -rr, rr * 2, rr * 2);
-  wc.restore();
-  // 根元(ガラスに残っている側)が、伸びた本体とつながって雫型になる
-  wc.drawImage(sprite, d.x - rr * 0.62, d.y - rr * 0.62 * flat, rr * 1.24, rr * 1.24 * flat);
+
+  const stretch = Math.min(1, mag / (d.r * 2.2));   // どれくらい伸びているか
+
+  if (d.sliding) {
+    // 流れ落ちる粒:先頭が太く、うしろへ細くすぼまる尾
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5;
+      const k = (1 - t) * 1.0 + t * 0.38;
+      stamp(d.x + d.sdx * t, d.y + d.sdy * t, rr * k, 1);
+    }
+    return;
+  }
+
+  // ひっぱられた粒:根元 → くびれた首 → まるい頭、の不均質な鎖
+  const neckDepth = 0.42 * stretch;               // 伸びるほど首が細くなる
+  const steps = 6;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    // 根元0.86 → 頭0.95、あいだに首のくぼみ
+    let k = 0.86 * (1 - t) + 0.95 * t - neckDepth * Math.sin(Math.PI * t);
+    // 頭に近いほど、変形の元のかたち(ローブ)は消えて丸くなる
+    stamp(d.x + d.sdx * t, d.y + d.sdy * t, rr * Math.max(0.25, k), flat);
+  }
+  // 根元には元の不定形が残っている
+  for (const L of d.lobes) {
+    stamp(d.x + L.ox * rr * 0.8, d.y + L.oy * rr * 0.8, rr * L.k * 0.8, flat);
+  }
 }
 
 function drawWet() {
