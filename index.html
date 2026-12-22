@@ -203,8 +203,8 @@
     letter-spacing: 0.08em;
   }
   .show-title { display: block; font-size: 0.95rem; color: var(--text); letter-spacing: 0.04em; line-height: 1.7; }
-  .show-title a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--card-line); transition: color 0.3s; }
-  .show-title a:hover { color: var(--accent); }
+  .show-title a, .pub-title a, .pub-meta a, .awards a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--card-line); transition: color 0.3s; }
+  .show-title a:hover, .pub-title a:hover, .pub-meta a:hover, .awards a:hover { color: var(--accent); }
   .show-meta { display: block; margin-top: 0.2rem; font-size: 0.78rem; color: var(--text-dim); letter-spacing: 0.03em; line-height: 1.7; }
 
   /* ---------- Research ---------- */
@@ -418,12 +418,12 @@
   </section>
 
   <section class="fade">
-    <h2 class="sec-title">Exhibitions</h2>
+    <h2 class="sec-title">Exhibitions / Performances</h2>
     <ul class="shows">
       <li>
         <span class="show-year">2026</span>
         <div>
-          <span class="show-title"><a href="https://sites.google.com/view/mizunogeijyutusai/" target="_blank" rel="noopener">空とのあいだ</a></span>
+          <span class="show-title"><a href="https://sites.google.com/view/mizunogeijyutusai/artist_2026/yamaguchi_tukuda_ochiai" target="_blank" rel="noopener">空とのあいだ</a></span>
           <span class="show-meta">水間門前町 水の芸術祭2026 — 旧山本邸(大阪府貝塚市)</span>
           <span class="show-meta">2026.11.27 – 11.29</span>
         </div>
@@ -447,25 +447,34 @@
       <li>
         <span class="show-year">2025</span>
         <div>
-          <span class="show-title">オノマトペがうまれるところ</span>
+          <span class="show-title"><a href="https://www.acc-aichi.org/events/event/ase-2025exhibition/" target="_blank" rel="noopener">オノマトペがうまれるところ</a></span>
           <span class="show-meta">2025 汗かくメディア受賞作品公開展示 — 愛知県児童総合センター</span>
-          <span class="show-meta">2025.10</span>
+          <span class="show-meta">2025.10.4 – 10.19</span>
         </div>
       </li>
       <li>
         <span class="show-year">2025</span>
         <div>
-          <span class="show-title">作業空間(家/ラボ)</span>
+          <span class="show-title"><a href="https://center.axisinc.co.jp/event/2025/1119.html" target="_blank" rel="noopener">作業空間(家/ラボ)</a></span>
           <span class="show-meta">デジタルネイチャーグループ10周年記念展示会 — アクシスギャラリー(東京・六本木)</span>
           <span class="show-meta">2025.5.28 – 6.2</span>
         </div>
       </li>
       <li>
+        <span class="show-year">2025</span>
+        <div>
+          <span class="show-title"><a href="https://www.concertsquare.jp/blog/2025/2024111934.html" target="_blank" rel="noopener">水上を歩く / (Sur)real 室内楽×メディアアート</a></span>
+          <span class="show-meta">アシスタント・ディレクターとして参加(演奏プログラムと空間演出の補佐)</span>
+          <span class="show-meta">作曲: 倉地佑奈, 上野菜々 / ディレクター: 頃安祐輔</span>
+          <span class="show-meta">東京公演 2025.2.15 下北沢アレイホール / 名古屋公演 2.22 アーク栄サロンホール</span>
+        </div>
+      </li>
+      <li>
         <span class="show-year">2024</span>
         <div>
-          <span class="show-title">溢れる-めぐる-満ちる</span>
+          <span class="show-title"><a href="https://www.yanakanomori.org/?p=11357" target="_blank" rel="noopener">溢れる-めぐる-満ちる</a></span>
           <span class="show-meta">筑波大学現代芸術展【片隅の流れ】 — 矢中の杜</span>
-          <span class="show-meta">2024.10</span>
+          <span class="show-meta">2024.10.26 – 11.4</span>
         </div>
       </li>
     </ul>
@@ -475,24 +484,24 @@
     <h2 class="sec-title">Research</h2>
     <ul class="pubs">
       <li>
-        <span class="pub-title">傘と音を探して</span>
+        <span class="pub-title"><a href="https://www.mda.edu.tsukuba.ac.jp/news/9906" target="_blank" rel="noopener">傘と音を探して</a></span>
         <span class="pub-meta">山口果那 — 第6回MDAワークショップ「博物館における資料管理とデータ整備」, 2026</span>
       </li>
       <li>
-        <span class="pub-title">傘に当たる雨音の自動多点計測に関する予備的検討</span>
+        <span class="pub-title"><a href="https://musical-acoustics.org/2026/08/20/202610_program/" target="_blank" rel="noopener">傘に当たる雨音の自動多点計測に関する予備的検討</a></span>
         <span class="pub-meta">山口果那, 趙一楠, 落合陽一 — 日本音響学会 音楽音響研究会 2026年10月研究会(ポスター発表), 2026</span>
       </li>
       <li data-page="work-rain.html">
         <span class="pub-title">Drawing Space with Rain: The Umbrella as a Flow Interface</span>
-        <span class="pub-meta">Kana Yamaguchi, Yuga Tsukuda, Yoichi Ochiai — Proc. of NIME (New Interfaces for Musical Expression), 2025</span>
+        <span class="pub-meta">Kana Yamaguchi, Yuga Tsukuda, Yoichi Ochiai — <a href="https://doi.org/10.5281/zenodo.15699671" target="_blank" rel="noopener">Proc. of NIME (New Interfaces for Musical Expression)</a>, 2025(口頭発表, キャンベラ)</span>
       </li>
       <li>
-        <span class="pub-title">The Rain Plays the Umbrella: An Acoustic Analysis of Rain Sounds on Different Umbrella Materials</span>
-        <span class="pub-meta">Kana Yamaguchi, 2025</span>
+        <span class="pub-title"><a href="http://hdl.handle.net/2241/0002014611" target="_blank" rel="noopener">The Rain Plays the Umbrella: An Acoustic Analysis of Rain Sounds on Different Umbrella Materials</a></span>
+        <span class="pub-meta">Kana Yamaguchi — 筑波大学 修士論文, 2025</span>
       </li>
       <li>
-        <span class="pub-title">Impression of the sound of rain hitting umbrellas</span>
-        <span class="pub-meta">Kana Yamaguchi, Kosaku Namikawa, Yoshiki Nagatani, Yoichi Ochiai — Proc. of the 24th International Congress on Acoustics, 2022</span>
+        <span class="pub-title"><a href="https://digitalnature.slis.tsukuba.ac.jp/wp-content/uploads/2023/02/ICA_2022_template_final_ABS-0569.pdf" target="_blank" rel="noopener">Impression of the sound of rain hitting umbrellas</a></span>
+        <span class="pub-meta">Kana Yamaguchi, Kosaku Namikawa, Yoshiki Nagatani, Yoichi Ochiai — Proc. of the 24th International Congress on Acoustics, 2022(口頭発表, 韓国・慶州)</span>
       </li>
     </ul>
   </section>
@@ -501,15 +510,15 @@
     <h2 class="sec-title">Awards</h2>
     <ul class="awards">
       <li><span class="award-year">2026</span>D-0. Award(株式会社リバネス)</li>
-      <li><span class="award-year">2026</span>100BANCH GARAGE Program 採択
+      <li><span class="award-year">2026</span><a href="https://100banch.com/projects/chatterchatter" target="_blank" rel="noopener">100BANCH GARAGE Program 第111期 採択</a>
         <span class="award-work">「環境をまとう 持ち運び可能な環境のデザイン」 chatterchatter.</span></li>
-      <li><span class="award-year">2026</span>第71回リバネス研究費 ライフテック賞
+      <li><span class="award-year">2026</span><a href="https://grant.lne.st/grant/71-lifetech/" target="_blank" rel="noopener">第71回リバネス研究費 ライフテック賞</a>
         <span class="award-work">「傘布の音響特性と印象評価に基づく素材選択支援手法の構築」</span></li>
-      <li><span class="award-year">2025</span>Asia Digital Art Award インタラクティブアート部門 入賞
+      <li><span class="award-year">2025</span><a href="https://adaa.jp/ja/winners/winners2025.html" target="_blank" rel="noopener">2025アジアデジタルアート大賞展FUKUOKA 学生カテゴリー インタラクティブアート部門 入賞</a>
         <span class="award-work">「空とのあいだ」</span></li>
-      <li><span class="award-year">2025</span>汗かくメディア賞(愛知県児童総合センター)
+      <li><span class="award-year">2025</span><a href="https://www.acc-aichi.org/project/asekakumedia2025_award/" target="_blank" rel="noopener">汗かくメディア賞</a>(愛知県児童総合センター)
         <span class="award-work">「オノマトペの庭」</span></li>
-      <li><span class="award-year">2025</span>筑波大学 茗渓会賞</li>
+      <li><span class="award-year">2025</span><a href="https://digitalnature.slis.tsukuba.ac.jp/2025/03/student-awards-kana-yamaguchi/" target="_blank" rel="noopener">筑波大学 茗渓会賞</a></li>
     </ul>
   </section>
 
@@ -1259,7 +1268,8 @@ const workFrame = document.getElementById('workFrame');
 const workClose = document.getElementById('workClose');
 
 document.querySelectorAll('.work[data-page], .pubs li[data-page]').forEach(el => {
-  el.addEventListener('click', () => {
+  el.addEventListener('click', e => {
+    if (e.target.closest('a')) return; // カード内のリンクはそのまま開く
     workFrame.src = el.dataset.page + '?embed=1';
     workModal.classList.add('open');
     workModal.setAttribute('aria-hidden', 'false');
