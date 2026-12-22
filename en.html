@@ -32,7 +32,7 @@
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; font-size: 112.5%; } /* 文字の大きさはここで一括調整 */
 
   body {
     font-family: 'Klee One', cursive;
@@ -108,7 +108,7 @@
 
   /* ---------- セクション共通 ---------- */
   section {
-    max-width: 640px;
+    max-width: 700px;
     margin: 0 auto;
     padding: 6.5rem 1.6rem;
   }
@@ -179,6 +179,7 @@
     margin-top: 0.45rem;
   }
   .work-en {
+    display: inline-block;
     font-family: 'Klee One', cursive;
     font-size: 0.72rem;
     letter-spacing: 0.14em;
@@ -189,6 +190,22 @@
     color: var(--accent) !important;
     font-size: 0.78rem !important;
   }
+
+  /* ---------- Exhibitions ---------- */
+  .shows { list-style: none; display: grid; gap: 1.5rem; }
+  .shows li { display: flex; }
+  .show-year {
+    flex: 0 0 3.6rem;
+    font-size: 0.78rem;
+    line-height: 2.1;
+    color: var(--text-dim);
+    font-family: 'Zen Old Mincho', serif;
+    letter-spacing: 0.08em;
+  }
+  .show-title { display: block; font-size: 0.95rem; color: var(--text); letter-spacing: 0.04em; line-height: 1.7; }
+  .show-title a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--card-line); transition: color 0.3s; }
+  .show-title a:hover { color: var(--accent); }
+  .show-meta { display: block; margin-top: 0.2rem; font-size: 0.78rem; color: var(--text-dim); letter-spacing: 0.03em; line-height: 1.7; }
 
   /* ---------- Research ---------- */
   .pubs { list-style: none; display: grid; gap: 1.4rem; }
@@ -211,10 +228,11 @@
     .about-photo { width: 104px; height: 104px; }
   }
   .awards { list-style: none; display: grid; gap: 0.9rem; }
-  .awards li { font-size: 0.9rem; color: var(--text); letter-spacing: 0.04em; }
+  .awards li { padding-left: 3.6rem; font-size: 0.9rem; color: var(--text); letter-spacing: 0.04em; }
   .award-year {
     display: inline-block;
     width: 3.6rem;
+    margin-left: -3.6rem;
     font-size: 0.78rem;
     color: var(--text-dim);
     font-family: 'Zen Old Mincho', serif;
@@ -222,7 +240,7 @@
   }
   .award-work {
     display: block;
-    margin-left: 3.6rem;
+    margin-left: 0;
     margin-top: 0.2rem;
     font-size: 0.78rem;
     color: var(--text-dim);
@@ -352,6 +370,14 @@
   <section class="fade">
     <h2 class="sec-title">Works</h2>
     <div class="works">
+      <article class="work">
+        <div class="work-head">
+          <h3>distance:2056</h3>
+          <span class="work-year">2026</span>
+        </div>
+        <p>with Sumire Sasaki, sen | Chihiro Furuya, and Luna Nakagawa</p>
+        <p>A small space modeled on a fitting room, imagining what we will wear in 30 years</p>
+      </article>
       <article class="work" data-page="work-sky.html">
         <div class="work-head">
           <h3>Between Sky<span class="work-en">空とのあいだ</span></h3>
@@ -386,8 +412,62 @@
   </section>
 
   <section class="fade">
+    <h2 class="sec-title">Exhibitions</h2>
+    <ul class="shows">
+      <li>
+        <span class="show-year">2026</span>
+        <div>
+          <span class="show-title"><a href="https://sites.google.com/view/mizunogeijyutusai/" target="_blank" rel="noopener">Between Sky</a></span>
+          <span class="show-meta">Water Art Festival 2026 (水の芸術祭2026) — Former Yamamoto Residence, Kaizuka, Osaka</span>
+          <span class="show-meta">Nov 27 – 29, 2026</span>
+        </div>
+      </li>
+      <li>
+        <span class="show-year">2026</span>
+        <div>
+          <span class="show-title"><a href="https://ccbt.rekibun.or.jp/en/camp/volume8/exhibition" target="_blank" rel="noopener">distance:2056</a></span>
+          <span class="show-meta">Future Ideations Camp Vol.8: Visions of Fashion, 30 Years Hence — Civic Creative Base Tokyo [CCBT]</span>
+          <span class="show-meta">Aug 13 – 16, 2026</span>
+        </div>
+      </li>
+      <li>
+        <span class="show-year">2025</span>
+        <div>
+          <span class="show-title">Onomatopoeia Coming into Being</span>
+          <span class="show-meta">Sweat Media Award — Aichi Children's Center</span>
+          <span class="show-meta">Oct 2025</span>
+        </div>
+      </li>
+      <li>
+        <span class="show-year">2025</span>
+        <div>
+          <span class="show-title">Workspace (Home / Lab)</span>
+          <span class="show-meta">Axis Gallery, Roppongi, Tokyo</span>
+          <span class="show-meta">May 2025</span>
+        </div>
+      </li>
+      <li>
+        <span class="show-year">2024</span>
+        <div>
+          <span class="show-title">Spill — Cycle — Fill</span>
+          <span class="show-meta">University of Tsukuba contemporary art exhibition 片隅の流れ — Yanaka no Mori, Tsukuba</span>
+          <span class="show-meta">Oct 2024</span>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="fade">
     <h2 class="sec-title">Research</h2>
     <ul class="pubs">
+      <li>
+        <span class="pub-title">Looking for Umbrellas and Sounds (in Japanese)</span>
+        <span class="pub-meta">Kana Yamaguchi — Talk, 6th MDA Workshop on collections management and data in museums, December 2026</span>
+      </li>
+      <li>
+        <span class="pub-title">A Preliminary Study on Automatic Multi-point Measurement of Rain Sounds on Umbrellas (in Japanese)</span>
+        <span class="pub-meta">Kana Yamaguchi, 趙一楠, Yoichi Ochiai — Poster, Musical Acoustics research meeting, Acoustical Society of Japan, October 2026</span>
+      </li>
       <li data-page="work-rain.html">
         <span class="pub-title">Drawing Space with Rain: The Umbrella as a Flow Interface</span>
         <span class="pub-meta">Kana Yamaguchi, Yuga Tsukuda, Yoichi Ochiai — Proc. of NIME (New Interfaces for Musical Expression), 2025</span>
@@ -406,6 +486,11 @@
   <section class="fade">
     <h2 class="sec-title">Awards</h2>
     <ul class="awards">
+      <li><span class="award-year">2026</span>D-0. Award, Leave a Nest Co., Ltd.</li>
+      <li><span class="award-year">2026</span>Selected for the 100BANCH GARAGE Program
+        <span class="award-work">Wearing an Environment: Designing a Portable Environment — chatterchatter.</span></li>
+      <li><span class="award-year">2026</span>71st Leave a Nest Research Grant, Life Tech Award
+        <span class="award-work">Supporting the choice of umbrella fabrics through their acoustics and perceived impression</span></li>
       <li><span class="award-year">2025</span>Honorable Mention, Interactive Art Division, Asia Digital Art Award
         <span class="award-work">Between Sky</span></li>
       <li><span class="award-year">2025</span>Sweat Media Award (Aichi Children's Center)
